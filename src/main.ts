@@ -1,942 +1,784 @@
-// **1. Типізація обʼєктів**
+// 03.Union Types, Literal Types, Alias
 
-import type { Client, Order, User } from './types';
-
-/*
-Типізація обʼєкта — це опис того, ЯКУ СТРУКТУРУ має мати обʼєкт:
-- які поля
-- які типи цих полів
-
-Це потрібно, щоб:
-- не передати зайве поле
-- не забути обовʼязкове
-- не переплутати типи (число, рядок, true/false)
-*/
-
-// **Синтаксис**
-/*
-const name: { поле: тип; поле: тип } = обʼєкт;
-*/
-
-const user: { id: number; name: string; age: number; isAdmin: boolean } = {
-  id: 1,
-  name: 'John',
-  age: 30,
-  isAdmin: true,
-};
-
-// console.log(user.name);
-// console.log(user.age);
+// ===================================================================
+// **Union Types (Обʼєднання типів)**
+// ===================================================================
 
 /*
-На практиці:
-Так описують:
-- користувачів
-- працівників
-- менеджерів
-- адміністраторів
-*/
-
-// **2. Необʼязкові поля (?)**
-
-/*
-Іноді деякі поля можуть бути ВІДСУТНІ.
-Наприклад:
-- телефон
-- фото
-- другий email
-
-Для цього використовують знак ?
-*/
-
-// **Синтаксис**
-/*
-поле?: тип;
-*/
-
-const profile: {
-  id: number;
-  name: string;
-  email?: string;
-  avatar?: string;
-  phone?: string;
-} = {
-  id: 2,
-  name: 'Jane',
-  email: 'jane@example.com',
-};
-
-// console.log(profile.avatar); // undefined
-
-/*
-На практиці:
-- профіль ще не заповнений
-- дані прийшли не повністю
-- користувач не вказав телефон
-*/
-
-// **3. Поля тільки для читання (readonly)**
-
-/*
-Є поля, які НЕ МОЖНА змінювати після створення:
-- id
-- номер замовлення
-- системний ключ
-
-Для цього використовують readonly
-*/
-
-// **Синтаксис**
-/*
-readonly поле: тип;
-*/
-
-const product: { readonly id: number; title: string; price: number } = {
-  id: 101,
-  title: 'Laptop',
-  price: 1500,
-};
-
-if (product.id === 101) {
-  //   console.log('Product is Macbook');
-} else {
-  //   console.log('Product is not Macbook');
-}
-
-product.title = 'New Laptop'; // ✅ можна
-// product.id = 2000; ❌ помилка
-
-/*
-На практиці:
-readonly допомагає:
-- уникнути зламаних даних
-- захистити логіку програми
-*/
-
-// **4. Вкладені обʼєкти**
-
-/*
-У реальних проєктах обʼєкти РІДКО бувають простими.
-Часто всередині є:
-- профіль
-- контакти
-- адреса
-- налаштування
-*/
-
-// **Синтаксис**
-/*
-поле: {
-	поле: тип;
-	поле: тип;
-}
-*/
-
-const customer: {
-  id: number;
-  profile: {
-    firstName: string;
-    lastName: string;
-    age: number;
-  };
-  contacts: { email: string; phone?: string };
-  address: { city: string; street: string; house: string }; //   or use type Address
-} = {
-  id: 5,
-  profile: {
-    firstName: 'Alice',
-    lastName: 'Smith',
-    age: 28,
-  },
-  contacts: {
-    email: 'test@gmail.com',
-  },
-  address: {
-    city: 'New York',
-    street: '5th Avenue',
-    house: '10',
-  },
-};
-
-// console.log(customer.profile.firstName); // Alice
-
-/*
-На практиці так виглядають:
-- дані користувача з сервера
-- анкети
-- дані доставки
-*/
-
-// **5. Створення alias типів через type**
-
-/*
-type дозволяє створити ШАБЛОН обʼєкта.
-Щоб не копіювати одну і ту ж структуру 100 разів.
-*/
-
-// **Синтаксис**
-/*
-type Назва = {
-	поле: тип;
-}
-*/
-
-// DRY dont repeat yourself - не повторюйся
-
-const userA: User = {
-  id: 1,
-  name: 'Max',
-  age: 30,
-  isActive: true,
-  isOnline: true,
-};
-
-const userB: User = {
-  id: 2,
-  name: 'Anna',
-  age: 22,
-  isActive: false,
-  isOnline: false,
-};
-
-// console.log(userA.name, userB.name);
-
-/*
-На практиці:
-- список користувачів
-- таблиці
-- запити до API
-*/
-
-// **6. Повторне використання alias-типів**
-
-/*
-Один тип можна вставляти в інший.
-Так будують складні системи:
-- замовлення
-- кошики
-- покупки
-*/
-
-const order: Order = {
-  id: 100,
-  products: [
-    { id: 1, title: 'Phone', price: 10000 },
-    { id: 2, title: 'Case', price: 500 },
-  ],
-  total: 10500,
-  isPaid: true,
-};
-
-// console.log(order.products[0].id);
-
-/*
-На практиці:
-- інтернет-магазини
-- оплати
-- доставка
-*/
-
-// **7. Вкладені типи**
-
-/*
-Великі обʼєкти зручно розбивати на маленькі типи.
-Це робить код чистішим.
-*/
-
-// type Address = {
-//   city: string;
-//   street: string;
-//   house: number;
-// };
-
-// type Client = {
-//   readonly id: number;
-//   name: string;
-//   address: Address;
-// };
-
-const client: Client = {
-  id: 7,
-  name: 'Oleg',
-  address: {
-    city: 'Lviv',
-    street: 'Franko',
-    house: 15,
-  },
-};
-
-// **ВИСНОВКИ**
-/*
-1. Типізація обʼєктів — це основа безпечного коду.
-2. Необовʼязкові поля потрібні для реальних даних.
-3. readonly захищає важливі значення.
-4. Вкладені обʼєкти — стандарт будь-якого API.
-5. type прибирає копіпаст.
-6. Повторне використання типів економить час.
-7. Вкладені типи роблять код охайним.
-*/
-
-// Що таке interface і для чого він потрібен?**
-
-/*
-interface — це спосіб опису ФОРМИ ОБʼЄКТА.
-
-Він говорить програмі:
-- які поля ОБОВʼЯЗКОВО мають бути
-- які типи у цих полів
-
-interface НЕ створює обʼєкти.
-Він лише описує ПРАВИЛА для обʼєктів.
-*/
-
-// **Синтаксис**
-/*
-interface Назва {
-	поле: тип;
-}
-*/
-
-interface Person {
-  name: string;
-  age: number;
-}
-
-const person: Person = {
-  name: 'Ivan',
-  age: 25,
-};
-
-// console.log(person.name);
-
-/*
-На практиці interface використовують для:
-- користувачів
-- товарів
-- замовлень
-- даних з сервера
-*/
-
-// **1. Схожість type та interface**
-
-/*
-І type, і interface використовуються для опису ОБʼЄКТІВ.
-Вони допомагають:
-- уникати помилок
-- контролювати структуру даних
-- робити код зрозумілим
-*/
-
-// **Через type**
-
-type UserType = {
-  id: number;
-  name: string;
-  age: number;
-};
-
-const user1: UserType = {
-  id: 1,
-  name: 'Ivan',
-  age: 25,
-};
-
-// **Через interface**
-
-interface UserInterface {
-  id: number;
-  name: string;
-  age: number;
-}
-
-const user2: UserInterface = {
-  id: 2,
-  name: 'Olga',
-  age: 30,
-};
-
-// **2. Відмінності між type та interface**
-
-/*
-Основна різниця:
-
-interface:
-- створений спеціально для ОБʼЄКТІВ
-- підтримує злиття оголошень
-
-type:
-- універсальніший
-- може описувати НЕ ТІЛЬКИ обʼЄКТИ
-*/
-
-// type ----> interface special for OBJECT
-
-// ✅ interface
-interface ProductInterface {
-  id: number;
-  title: string;
-  price: number;
-}
-
-// ✅ type
-type ProductType = {
-  id: number;
-  title: string;
-  price: number;
-};
-
-const productA: ProductInterface = {
-  id: 1,
-  title: 'Phone',
-  price: 10000,
-};
-
-const productB: ProductType = {
-  id: 2,
-  title: 'Laptop',
-  price: 35000,
-};
-
-// console.log(productA.title);
-// console.log(productB.title);
-
-// **3. Union та інші типи **
-
-/*
-Union — це коли змінна МОЖЕ МАТИ КІЛЬКА ТИПІВ.
+Union Type — це тип, який може бути ОДНИМ З КІЛЬКОХ варіантів.
 
 Простими словами:
-або цей тип, або інший
+- або цей тип, або інший
+- змінна може приймати різні типи значень
+
+Синтаксис: тип1 | тип2 | тип3
 */
 
-// **Синтаксис**
+// **1. Union Types (Обʼєднання типів)**
+
 /*
-type Назва = тип1 | тип2;
+Використовується коли значення може бути різних типів.
+Наприклад: id може бути числом або рядком.
 */
 
-// Статус привзки банківської картки: success, error, pending
+let id: number | string;
 
-type CardStatus = 'success' | 'error' | 'pending';
+id = 10; // ✅
+id = 'abc123'; // ✅
+// id = true;   // ❌ boolean не входить в union
 
-type Theme = 'light' | 'dark';
+// ✅ Union у параметрах функції
+const printId = (id: number | string) => {
+  console.log(id);
+};
 
-let cardBindingStatus: CardStatus = 'pending';
+// printId(1)
+// printId("jfnv")
+// printId({})
 
-cardBindingStatus = 'success';
+// ✅ Union з трьома типами
+let value: number | string | boolean;
 
-cardBindingStatus = 'error';
-
-// cardBindingStatus = 'compeleted' - спрацює захист, такого типу в змінні немає ❌ не дозволено
+value = 42;
+value = 'hello';
+value = true;
 
 /*
 На практиці Union використовують для:
-- статусів запитів
-- ролей користувачів
-- режимів роботи
+- id (число або рядок)
+- статусів
+- відповідей з сервера
+- полів форм
 */
 
-// ✅ Union з числами та рядками
-
-type Id = string | number;
-
-let userId: Id = 10;
-userId = 'abc123';
-
-// console.log(userId);
+// **2. Union тип для масиву**
 
 /*
-interface НЕ ВМІЄ робити Union.
-Це одна з головних причин, чому існує type.
+Масив може містити елементи РІЗНИХ типів через Union.
+
+Синтаксис: (тип1 | тип2)[]
 */
 
-// **4. Declaration merging (злиття оголошень) — тільки для interface**
+// ✅ Масив з трьома типами
+const mixed: (number | string | boolean)[] = [1, 'hello', true, 42, 'world'];
 
-interface Car {
-  brand: string;
-}
-interface Car {
+// mixed[0] = {}
+
+// ✅ Масив id (число або рядок)
+const ids: (number | string)[] = [1, 2, 'abc', 'user-10', 3];
+
+ids.push(4); // ✅
+ids.push('xyz'); // ✅
+// ids.push(true); // ❌
+
+// **3. Union тип у полях обʼєкта**
+
+/*
+Поля обʼєкта також можуть мати Union тип.
+Це корисно коли поле може приймати різні значення.
+*/
+
+interface Product {
+  id: number | string;
+  title: string;
   price: number;
-}
-interface Car {
-  isOwn: boolean;
+  discount?: string | number;
 }
 
-const myCar: Car = {
-  brand: 'BMW',
-  price: 20000,
-  isOwn: true,
+const product1: Product = { id: 1, title: 'Phone', price: 10000 };
+const product2: Product = {
+  id: 'prod-abc',
+  title: 'Laptop',
+  price: 35000,
+  discount: '10%',
+};
+const product3: Product = { id: 2, title: 'Case', price: 500, discount: 50 };
+
+interface Order1 {
+  id: number | string;
+  status: 'pending' | 'delivered' | 'canceled';
+  total: number;
+}
+
+const order1: Order1 = { id: 1, status: 'pending', total: 5000 };
+const order2: Order1 = { id: 2, status: 'delivered', total: 12000 };
+const order3: Order1 = { id: 2, status: 'canceled', total: 12000 };
+
+// order1.status = "done"; // ❌ не входить в union
+
+// **4. Перевірка типів через typeof**
+
+/*
+Коли змінна має Union тип, TypeScript НЕ ЗНАЄ точно який тип зараз.
+Тому перед використанням специфічних методів — треба ПЕРЕВІРИТИ тип.
+
+Для цього використовують typeof.*/
+
+const formatId = (id: number | string): string => {
+  if (typeof id === 'string') {
+    return id.toUpperCase();
+  }
+  return id.toFixed();
 };
 
-// console.log(myCar.brand);
+// console.log(formatId('user-10'));
+
+const printValue = (value: number | string | boolean): void => {
+  if (typeof value === 'number') {
+    console.log('Число:', value * 2);
+  } else if (typeof value === 'string') {
+    console.log('Рядок:', value.toUpperCase());
+  } else {
+    console.log('Булеве:', value ? 'так' : 'ні');
+  }
+};
+
+// printValue(10); // Число: 20
+// printValue('hello'); // Рядок: HELLO
+// printValue(null); // Булеве: так
 
 /*
-type так робити НЕ МОЖЕ.
-Його не можна оголошувати двічі.
+ВАЖЛИВО:
+Без typeof TypeScript не дозволить викликати методи,
+які є тільки у одного з типів Union.
+
+// ❌ Помилка без перевірки:
+const bad = (val: number | string) => {
+	val.toUpperCase(); // ❌ number не має toUpperCase
+};
 */
 
 /*
-На практиці:
-Declaration merging використовують:
-- у бібліотеках
-- у фреймворках
-- для розширення сторонніх типів
+На практиці typeof використовують для:
+- обробки даних з форм
+- відповідей з API
+- функцій з гнучкими параметрами
 */
 
-// **5. Що краще використовувати: type чи interface?**
+// **5. Комбінування Union з Type Alias**
 
 /*
-Принцип простий:
-
-✅ Якщо описуєш ОБʼЄКТ — використовуй interface
-✅ Якщо потрібні:
-- кілька типів (Union)
-- складні комбінації
-— використовуй type
+Type Alias + Union = зручний спосіб описати
+набір допустимих значень і повторно використовувати його.
 */
 
-// **ВИСНОВКИ**
-/*
-1. interface — це шаблон для обʼєктів.
-2. type — універсальніший.
-3. І type, і interface використовують для типізації.
-4. Union робиться тільки через type.
-5. Declaration merging працює тільки з interface.
-6. Для звичайних обʼєктів у 90% випадків використовують interface.
-*/
+type Status = 'pending' | 'approved' | 'rejected' | 'done';
 
-// **1. Типізація масивів**
+let userStatus: Status = 'pending';
 
-/*
-Типізація масиву — це опис того:
-- ЯКІ дані можна зберігати в масиві
-- ЯКОГО вони типу
+// userStatus = 'done';
 
-Це потрібно, щоб:
-- не запхати в масив “щось не те”
-- уникнути помилок у логіці
-- мати підказки від редактора
-*/
+// ✅ Alias для ролі
+type Role = 'admin' | 'editor' | 'viewer';
 
-// **Синтаксис**
-/*
-тип[]   або   Array<тип>
-*/
+// ✅ Alias для id
+type UserId = number | string | null;
 
-const numbers: number[] = [10, 20, 30, 40];
-const names: string[] = ['Ivan', 'Olga', 'Max'];
-
-// console.log(numbers[0]);
-// console.log(names[1]);
-
-/*
-На практиці:
-- списки товарів
-- списки імен
-- результати з сервера
-*/
-
-// **2. Масиви значень одного типу**
-
-/*
-Це найпоширеніший випадок:
-масив містить ОДИН тип даних.
-*/
-
-const prices: number[] = [100, 250, 400, 999];
-const isActiveFlags: boolean[] = [true, false, true];
-
-// console.log(prices[2]);
-// console.log(isActiveFlags[1]);
-
-/*
-На практиці:
-- ціни
-- оцінки
-- перемикачі (true / false)
-*/
-
-// **3. Масиви з union-типами**
-
-/*
-Іноді масив може містити НЕ ОДИН тип,
-а кілька можливих.
-
-Для цього використовують Union.
-*/
-
-// **Синтаксис**
-/*
-(type1 | type2)[]
-*/
-
-type IdSmash = string | number;
-
-const ids: IdSmash[] = [1, 2, 'abc', 'user-10'];
-
-if (typeof ids[3] === 'string') {
-  //   console.log(ids[3].toUpperCase());
-}
-if (typeof ids[0] === 'number') {
-  //   console.log(ids[0]);
-}
-
-/*
-На практиці:
-- id з сервера (число або рядок)
-- змішані дані з форм
-*/
-
-// **4. Масиви обʼєктів**
-
-/*
-У реальних проєктах найчастіше
-працюють САМЕ З МАСИВАМИ ОБʼЄКТІВ:
-- список користувачів
-- список товарів
-- список замовлень
-*/
+// ✅ Використання alias у обʼєкті
 
 interface User {
-  id: number;
+  id: UserId;
   name: string;
-  age: number;
+  status: Status;
+  role: Role;
 }
 
-const users: User[] = [
-  { id: 1, name: 'Ivan', age: 25 },
-  { id: 2, name: 'Anna', age: 22 },
-  { id: 3, name: 'Max', age: 30 },
-];
-
-/*
-На практиці:
-- таблиці
-- списки з API
-- карточки товарів
-*/
-
-// **5. Вкладені масиви (масиви масивів)**
-
-/*
-Вкладений масив — це коли всередині масиву
-знаходяться ЩЕ МАСИВИ.
-
-Часто використовується:
-- таблиці
-- матриці
-- ігрові поля
-*/
-
-// **Синтаксис**
-/*
-type[][]
-*/
-
-const matrix: number[][] = [
-  [1, 2, 3],
-  [4, 5, 6],
-  [7, 8, 9],
-];
-
-// console.log(matrix[0][1]); // 2
-// console.log(matrix[2][2]); // 9
-
-/*
-На практиці:
-- шахова дошка
-- таблиці Excel
-- координатні сітки
-*/
-
-// **6. Масиви булевих значень**
-
-/*
-Масив boolean зберігає:
-true або false
-*/
-
-const switches: boolean[] = [true, false, false, true];
-
-// console.log(switches[0]); // true
-// console.log(switches[2]); // false
-
-/*
-На практиці:
-- активні кнопки
-- вибір чекбоксів
-- дозволи (доступ / заборона)
-*/
-
-// **7. Масиви дат**
-
-/*
-Дата в TypeScript — це тип Date.
-Можна робити масив дат.
-*/
-
-const dates: Date[] = [
-  new Date('2024-01-01'),
-  new Date('2024-05-10'),
-  new Date(),
-];
-
-// console.log(dates[0]);
-// console.log(dates[2]);
-
-/*
-На практиці:
-- історія входів
-- події календаря
-- бронювання
-*/
-
-// **8. Масиви інших типів**
-
-/*
-Можна створювати масиви:
-- рядків
-- чисел
-- обʼєктів
-- дат
-- union-типів
-- вкладених структур
-*/
-
-// ✅ Масив статусів (union)
-type Status = 'loading' | 'success' | 'error';
-
-const statuses: Status[] = ['loading', 'success', 'error'];
-// console.log(statuses);
-
-// ✅ Масив обʼєктів з вкладеними масивами
-type Order = {
-  id: number;
-  products: string[];
-  isPaid: boolean;
+const user1: User = { id: 1, name: 'Ivan', status: 'pending', role: 'admin' };
+const user2: User = {
+  id: 'u-abc',
+  name: 'Olga',
+  status: 'approved',
+  role: 'viewer',
 };
 
-const orders: Order[] = [
-  { id: 1, products: ['Phone', 'Case'], isPaid: true },
-  { id: 2, products: ['Laptop'], isPaid: false },
-];
+// ✅ Alias у функції
 
-// console.log(orders[0].products[1]);
-// console.log(orders[1].isPaid);
+const changeStatus = (user: User, newStatus: Status) => {
+  // console.log('Статус змінено на:', newStatus);
+  return { ...user, status: newStatus };
+};
 
-// **ВИСНОВКИ**
+const updated = changeStatus(user1, 'done');
+
+// console.log(updated);
+
+// ✅ Комбінування кількох alias
+type AdminOrEditor = 'admin' | 'editor';
+
+const canEdit = (role: AdminOrEditor): boolean => {
+  return role === 'admin' || role === 'editor';
+};
+
+// console.log(canEdit('admin')); // true
+// console.log(canEdit('editor')); // true
+// console.log(canEdit('viewer')); // помилка
+
+// **ВИСНОВКИ (Union Types)**
 /*
-1. Типізація масивів захищає від помилок.
-2. Найчастіше використовують масиви одного типу.
-3. Union дозволяє зберігати кілька типів у масиві.
-4. Масиви обʼєктів — основа будь-якого реального проєкту.
-5. Вкладені масиви використовуються для таблиць і матриць.
-6. Можна типізувати масиви boolean, Date та будь-яких інших типів.
-7. Чим точніша типізація — тим безпечніший код.
+1. Union Type дозволяє змінній мати кілька можливих типів.
+2. Синтаксис: тип1 | тип2 | тип3.
+3. Масиви з Union: (тип1 | тип2)[].
+4. Поля обʼєктів також можуть мати Union тип.
+5. typeof обовʼязковий перед використанням специфічних методів.
+6. Type Alias + Union = зручний спосіб описати допустимі значення.
+7. Union робить код гнучким, але typeof зберігає безпеку типів.
 */
 
-// **1. Кортежі (Tuples)**
+// ===================================================================
+// **Literal Types (Літеральні типи)**
+// ===================================================================
 
 /*
-Кортеж — це спеціальний тип масиву, де:
-- КОЖНА ПОЗИЦІЯ має СВІЙ ТИП
-- КІЛЬКІСТЬ елементів ФІКСОВАНА
+Literal Type — це тип, який дозволяє КОНКРЕТНЕ значення, а не весь тип.
 
-На відміну від звичайного масиву:
-- масив → багато однакових типів
-- кортеж → кожен елемент має СВІЙ тип
+Різниця:
+- string → будь-який рядок
+- "admin" → ТІЛЬКИ рядок "admin"
+
+- number → будь-яке число
+- 200 → ТІЛЬКИ число 200
+
+Синтаксис: "конкретне значення" | "інше значення"
 */
 
-// **Синтаксис**
+// **1. Типи літералів**
+
 /*
-[type1, type2, type3]
+Замість широкого типу (string, number) — вказуємо ТОЧНІ допустимі значення.
+TypeScript не дозволить передати нічого іншого.
 */
 
-const userData: [number, string, boolean] = [1, 'Ivan', true];
+// ✅ Рядковий літерал
+let direction: 'left' | 'right' | 'up' | 'down';
 
-// console.log(userData[0]); // 1
-// console.log(userData[1]); // Ivan
-// console.log(userData[2]); // true
+direction = 'left'; // ✅
+direction = 'right'; // ✅
+// direction = "forward"; // ❌ не входить у літерал
+
+// ✅ Числовий літерал
+let statusCode: 200 | 201 | 400 | 404 | 500;
+
+statusCode = 200; // ✅
+statusCode = 404; // ✅
+// statusCode = 302; // ❌
+
+// ✅ Булевий літерал
+let isConfirmed: true;
+
+isConfirmed = true;
+// isConfirmed = false; // ❌
+
+// ✅ Літерал у функції
+
+const move = (direction: 'left' | 'right' | 'up' | 'down') => {
+  console.log(`Рух у напрямку: ${direction}`);
+};
+
+// move('frvfgvgfv');
+
+// ✅ Літерал як тип повернення
+
+const getRole = (isAdmin: boolean): 'admin' | 'user' => {
+  return isAdmin ? 'admin' : 'user';
+};
+
+// console.log(getRole(false));
 
 /*
-❌ Так НЕ МОЖНА:
-userData[0] = "text";  // помилка
-userData.push(100);   // небажано (ламає логіку)
-
-✅ Так МОЖНА:
-userData[1] = "Max";
+На практиці Literal Types використовують для:
+- напрямків руху
+- HTTP-методів (GET, POST, PUT, DELETE)
+- кодів відповіді
+- фіксованих значень конфігурації
 */
 
-/*
-На практиці:
-- дані користувача
-- відповіді з API
-- координати
-- статус + повідомлення
-*/
-
-// **2. Іменовані типи кортежів**
+// **2. Типізація конфігурацій, статусів, кнопок**
 
 /*
-Щоб не плутатися у звичайному кортежі,
-можна ДАТИ НАЗВИ КОЖНІЙ ПОЗИЦІЇ.
-Це робить код ЗРОЗУМІЛІШИМ.
-*/
-
-// **Синтаксис**
-/*
-[назва: тип, назва: тип]
-*/
-
-type UserTuple = [id: number, name: string, isAdmin: boolean];
-
-const userInfo: UserTuple = [10, 'Olga', false];
-
-// console.log(userInfo[0]); // id
-// console.log(userInfo[1]); // name
-// console.log(userInfo[2]); // isAdmin
-
-/*
-На практиці:
-- повернення даних з функцій
-- логін + статус + роль
-- скорочені структури з сервера
-*/
-
-// **3. Деструктуризація кортежів**
-
-/*
-Кортежі зручно одразу "розпаковувати"
-у змінні через деструктуризацію.
-*/
-
-const coords: [number, number] = [50, 120];
-
-const [x, y] = coords;
-
-// console.log(x); // 50
-// console.log(y); // 120
-
-/*
-✅ Переваги:
-- короткий код
-- зрозумілі назви
-*/
-
-// ✅ Приклад з користувачем
-const authData: [string, boolean] = ['token123', true];
-
-const [token, isAuth] = authData;
-
-// console.log(token);
-// console.log(isAuth);
-
-/*
-На практиці:
-- координати
-- дані авторизації
-- налаштування
-*/
-
-// **4. Обмеження типів за позиціями**
-
-/*
-ГОЛОВНА ФІШКА кортежів:
-КОЖНА ПОЗИЦІЯ МАЄ СВІЙ ТИП.
-
-TypeScript СТРОГО контролює:
-- що ти кладеш
-- КУДИ ти кладеш
-*/
-
-const productInfo: [string, number, boolean] = ['Laptop', 35000, true];
-
-// ✅ правильно
-productInfo[0] = 'Phone';
-productInfo[1] = 20000;
-productInfo[2] = false;
-
-// ❌ помилки типів
-// productInfo[0] = 100;
-// productInfo[1] = "Text";
-// productInfo[2] = "yes";
-
-/*
-На практиці:
-- назва + ціна + наявність
-- статус + код + повідомлення
-- роль + id + доступ
-*/
-
-// ✅ Приклад статусу відповіді
-type ApiResponse = [status: number, message: string, success: boolean];
-
-const response: ApiResponse = [200, 'OK', true];
-
-// console.log(response);
-
-// **5. readonly кортежі**
-
-/*
-readonly кортеж — це кортеж, який
-НЕ МОЖНА ЗМІНЮВАТИ після створення.
-
-Використовується для:
-- констант
+Literal Types ідеально підходять для опису:
+- статусів сутностей
+- варіантів кнопок
+- тем оформлення
+- розмірів
 - конфігурацій
-- незмінних налаштувань
+
+Це робить код САМОДОКУМЕНТОВАНИМ — одразу видно, які значення допустимі.
 */
 
-// **Синтаксис**
-/*
-readonly [тип, тип]
-*/
+// ✅ Статуси замовлення
+type OrderStatus =
+  | 'pending'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
 
-const config: readonly [string, number, boolean] = ['API_KEY', 3000, true];
+interface Order {
+  id: number;
+  status: OrderStatus;
+  total: number;
+}
 
-// console.log(config[0]);
-// console.log(config[1]);
+const order: Order = { id: 1, status: 'pending', total: 5000 };
+// order.status="done"
 
-// ❌ Заборонено:
-// config[0] = "NEW_KEY";
-// config.push(123);
+// ✅ Варіанти кнопки (UI)
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
-/*
-На практиці:
-- порти
-- ключі
-- системні прапорці
-*/
+interface Button {
+  label: string;
+  variant: ButtonVariant;
+  size: ButtonSize;
+  disabled?: boolean;
+}
 
-// **6. Кортежі у функціях (повернення кількох значень)**
-
-/*
-Функція може повертати НЕ ОДНЕ значення,
-а КІЛЬКА через кортеж.
-*/
-
-const getUserShort = (): [number, string] => {
-  return [1, 'Sofia'];
+const submitBtn: Button = { label: 'Зберегти', variant: 'primary', size: 'md' };
+const deleteBtn: Button = {
+  label: 'Видалити',
+  variant: 'danger',
+  size: 'sm',
+  disabled: false,
 };
 
-const [userID, userName] = getUserShort();
+// ✅ Теми оформлення
+type Theme = 'light' | 'dark' | 'system';
 
-// console.log(userID);
-// console.log(userName);
+type AppConfig = {
+  theme: Theme;
+  language: 'uk' | 'en' | 'de';
+  fontSize: 'small' | 'medium' | 'large';
+};
+
+const config: AppConfig = {
+  theme: 'dark',
+  language: 'uk',
+  fontSize: 'medium',
+};
+
+// config.theme = "blue"; // ❌
+
+// ✅ HTTP-методи
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+type ApiRequest = {
+  url: string;
+  method: HttpMethod;
+  body?: object;
+};
+
+const getUsers: ApiRequest = { url: '/api/users', method: 'GET' };
+const createUser: ApiRequest = {
+  url: '/api/users',
+  method: 'POST',
+  body: { name: 'Ivan' },
+};
+
+// ✅ Функція з literal-параметром
+const setTheme = (theme: Theme): void => {
+  console.log('Тема встановлена:', theme);
+};
+
+// setTheme('dark'); // ✅
+// setTheme('light'); // ✅
+// setTheme("blue"); // ❌
+
+// **ВИСНОВКИ (Literal Types)**
+/*
+1. Literal Type — це тип з КОНКРЕТНИМИ допустимими значеннями.
+2. Можна використовувати рядкові, числові та булеві літерали.
+3. Literal Types роблять код самодокументованим.
+4. Ідеально підходять для статусів, варіантів, конфігурацій.
+5. TypeScript одразу показує помилку при недопустимому значенні.
+6. Комбінуються з Type Alias для повторного використання.
+7. Literal Types + Union = потужний інструмент для опису обмежених наборів значень.
+*/
+
+// ===================================================================
+// **Type Alias (Псевдоніми типів)**
+// ===================================================================
+
+/*
+Type Alias — це НАЗВА для типу.
+Замість того щоб писати тип кожного разу — даємо йому імʼя і використовуємо повторно.
+
+Синтаксис: type Назва = тип;
+*/
+
+/*
+Alias можна створити для будь-якого типу:
+- примітиву
+- union
+- обʼєкта
+- функції
+- масиву
+*/
+
+type Age = number;
+type Username = string;
+type IsActive = boolean;
+type ApiRequest2 = {
+  url: string;
+  method: HttpMethod;
+  body?: object;
+};
+
+// ✅ Alias для функції
+
+type Formatter = (value: number) => string;
+
+const formatPrice: Formatter = (value) => `${value} грн`;
+const formatPercent: Formatter = (value) => `${value}%`;
+
+// ✅ Alias для масиву
+type NumberList = number[];
+type StringList = string[];
+
+const scores: NumberList = [10, 20, 30];
+const tags: StringList = ['ts', 'js', 'react'];
+
+// **2. Alias для обʼєктів**
+/*
+Найчастіше alias використовують саме для обʼєктів.
+Описуємо структуру один раз — використовуємо скрізь.
+*/
+
+type User2 = {
+  id: number;
+  name: string;
+  email: string;
+  isActive: boolean;
+};
+
+const user3: User2 = {
+  id: 1,
+  name: 'Ivan',
+  email: 'ivan@gmail.com',
+  isActive: true,
+};
+const user4: User2 = {
+  id: 2,
+  name: 'Olga',
+  email: 'olga@gmail.com',
+  isActive: false,
+};
+
+// **5. Побудова нових alias-типів на основі інших**
+
+/*
+Alias можна будувати НА ОСНОВІ вже існуючих alias.
+Це дозволяє створювати складні типи з простих.
+*/
+
+type Address = {
+  city: string;
+  street: string;
+  house: number;
+};
+
+type Contacts = {
+  email: string;
+  phone?: string;
+};
+
+// ✅ Новий тип на основі існуючих
+type Customer = {
+  id: number;
+  name: string;
+  address: Address;
+  contacts: Contacts;
+};
+
+const customer = {
+  id: 1,
+  name: 'Sofia',
+  address: { city: 'Kyiv', street: 'Shevchenka', house: 10 },
+  contacts: { email: 'sofia@gmail.com', phone: '+380991234567' },
+};
+
+// **6. Обʼєднання alias-типів**
+
+/*
+Union обʼєднує кілька alias у ОДИН тип.
+Значення може бути ОДНИМ З варіантів.
+*/
+
+type Dog = {
+  name: string;
+  breed: string;
+};
+
+type Cat = {
+  name: string;
+  isIndoor: boolean;
+};
+
+type Bird = {
+  name: string;
+  canFly: boolean;
+};
+
+type Pet = Dog | Cat | Bird;
+
+const pet1: Pet = {
+  name: 'Buddy',
+  breed: 'Golden Retriever',
+};
+
+const pet2: Pet = {
+  name: 'Whiskers',
+  isIndoor: true,
+};
+
+const pets: Pet[] = [];
 
 /*
 На практиці:
-- id + імʼя
-- результат + статус
-- значення + помилка
+- різні типи сутностей в одному списку
+- відповіді API з різною структурою
+- події різних типів
 */
 
-// **ВИСНОВКИ**
+// **Перетин (intersection)**
+
 /*
-1. Кортеж — це масив з фіксованою довжиною та чіткими типами.
-2. Кожна позиція в кортежі має СВІЙ тип.
-3. Іменовані кортежі роблять код зрозумілішим.
-4. Деструктуризація дозволяє швидко отримати значення.
-5. Кортежі ідеально підходять для пар значень.
-6. readonly кортежі захищають дані від змін.
-7. Кортежі часто використовуються для повернення кількох значень з функції.
+Intersection обʼєднує кілька alias в ОДИН тип,
+де обʼєкт МАЄ МАТИ ВСІ поля з усіх типів одночасно.
+
+Синтаксис: тип1 & тип2
+*/
+
+type WithId = { id: number };
+
+type WithTimestamps = {
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+type BaseModel = WithId & WithTimestamps;
+
+// ✅ BaseModel вимагає id + createdAt + updatedAt
+
+const entity: BaseModel = {
+  id: 1,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+// ✅ Розширення через intersection
+
+type UserEntity = User & WithTimestamps;
+
+const user5: UserEntity = {
+  id: 1,
+  name: 'Ivan',
+  role: 'admin',
+  status: 'pending',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+/*
+На практиці intersection використовують для:
+- додавання спільних полів (id, timestamps)
+- розширення базових типів
+- міксинів
+*/
+
+// **ВИСНОВКИ (Intersection Types)**
+/*
+1. Intersection (&) обʼєднує кілька типів — обʼєкт має мати ВСІ поля.
+2. Відрізняється від Union: & — і те, і те; | — або те, або те.
+3. Зручний для обʼєднання незалежних частин структури.
+4. Ідеально підходить для додавання спільних полів (timestamps, status).
+5. Спрощує типізацію API-відповідей через базову обгортку + конкретні дані.
+6. Робить код масштабованим — змінюєш базовий тип, зміни скрізь.
+*/
+
+// ===================================================================
+// **Дискриміновані Union-и (Discriminated Unions)**
+// ===================================================================
+
+/*
+Дискримінований Union — це Union з кількох типів,
+де кожен тип має СПІЛЬНЕ ПОЛЕ з ЛІТЕРАЛЬНИМ значенням.
+
+Це поле називається ДИСКРИМІНАНТ — воно дозволяє TypeScript
+точно визначити, який саме тип зараз використовується.
+
+Синтаксис:
+type A = { kind: "a"; ... }
+type B = { kind: "b"; ... }
+type AB = A | B;
+
+Потім через switch/if по полю kind — TypeScript сам звужує тип.
+*/
+
+// **1. Повідомлення**
+
+/*
+Класичний приклад — система повідомлень.
+Кожен тип повідомлення має свою структуру,
+але спільне поле type з літеральним значенням.
+*/
+
+type TextMessage = {
+  type: 'text';
+  content: string;
+  author: string;
+};
+
+type ImageMessage = {
+  type: 'image';
+  url: string;
+  alt?: string;
+};
+
+type SystemMesage = {
+  type: 'system';
+  message: string;
+  timestamp: Date;
+};
+
+// ✅ Дискримінований Union
+
+type Message = TextMessage | ImageMessage | SystemMesage;
+
+const printMessage = (msg: Message) => {
+  if (msg.type === 'text') {
+  }
+  if (msg.type === 'image') {
+  }
+  if (msg.type === 'system') {
+  }
+};
+
+/*
+На практиці:
+- чати та месенджери
+- системні сповіщення
+- логи подій
+*/
+
+// **2. Робота з дискримінантом**
+/*
+Дискримінант — це поле, яке ОДНОЗНАЧНО визначає тип.
+Зазвичай називається: type, kind, tag, status.
+
+TypeScript автоматично ЗВУЖУЄ тип всередині кожної гілки —
+це називається Type Narrowing.
+*/
+
+type LoadingState = {
+  kind: 'loading';
+};
+
+type SuccessState = {
+  kind: 'success';
+  data: string[];
+};
+
+type ErrorState = {
+  kind: 'error';
+  message: string;
+  code: number;
+};
+
+type RequestState = LoadingState | SuccessState | ErrorState;
+
+const handleState = (state: RequestState) => {
+  if (state.kind === 'loading') {
+  }
+  if (state.kind === 'success') {
+  }
+  if (state.kind === 'error') {
+  }
+};
+
+/*
+ВАЖЛИВО:
+Без дискримінанту TypeScript не знає який тип у Union.
+З дискримінантом — точно знає і підказує правильні поля.
+
+На практиці:
+- стани завантаження (loading / success / error)
+- обробка подій
+- FSM (кінцеві автомати)
+*/
+
+// ===================================================================
+// **Тип Record**
+// ===================================================================
+
+/*
+Record<Keys, Values> — це вбудований утиліт-тип TypeScript
+для опису обʼєкта, де:
+- Keys — тип ключів
+- Values — тип значень
+
+Синтаксис: Record<KeyType, ValueType>
+
+Простими словами:
+- Record<string, number> → обʼєкт де всі ключі string, всі значення number
+- Record<"a" | "b", boolean> → обʼєкт з ключами "a" і "b", значення boolean
+*/
+
+// **1. Тип Record**
+
+/*
+Базове використання Record для опису словників і мап.
+*/
+
+// ✅ Простий Record: ключ — string, значення — number
+
+const scores1: Record<string, number> = {
+  math: 95,
+  physics: 87,
+  chemistry: 92,
+  1: 89,
+};
+
+// ✅ Record з літеральними ключами
+
+type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+const workingHours: Record<Day, number> = {
+  mon: 8,
+  tue: 8,
+  wed: 8,
+  thu: 8,
+  fri: 6,
+  sat: 0,
+  sun: 0,
+};
+
+// ✅ Record з обʼєктом як значенням
+type UserInfo = {
+  name: string;
+  age: number;
+  isConfirmed?: boolean;
+};
+
+const usersById: Record<number, UserInfo> = {
+  1: { name: 'Ivan', age: 30, isConfirmed: true },
+  2: { name: 'Olga', age: 25 },
+  3: { name: 'Sergii', age: 35 },
+};
+
+/*
+На практиці:
+- словники та мапи
+- кеш даних
+- індексовані колекції
+*/
+
+// **ВИСНОВКИ (Record)**
+/*
+1. Record<Keys, Values> — утиліт-тип для обʼєктів з однотипними значеннями.
+2. Keys може бути string, number або літеральним union-типом.
+3. Літеральні ключі змушують TypeScript вимагати всі варіанти.
+4. Record коротший і масштабованіший за ручний опис.
+5. Ручний опис виправданий коли значення різних типів.
+6. Ідеально підходить для словників, мап, конфігурацій, палітр.
+7. Вкладений Record дозволяє описувати матриці дозволів і налаштувань.
 */
