@@ -1,784 +1,586 @@
-// 03.Union Types, Literal Types, Alias
+import type {
+  LogLevel,
+  Role,
+  Action,
+  ApiMethod,
+  CartItem,
+  User,
+  ApiRequestOptions,
+  OrderStatus,
+  Order,
+} from './types';
 
 // ===================================================================
-// **Union Types (Обʼєднання типів)**
+// **Функції у TypeScript**
 // ===================================================================
 
 /*
-Union Type — це тип, який може бути ОДНИМ З КІЛЬКОХ варіантів.
-
-Простими словами:
-- або цей тип, або інший
-- змінна може приймати різні типи значень
-
-Синтаксис: тип1 | тип2 | тип3
+У JavaScript функції не мають захисту типів — помилки видно тільки під час виконання.
+У TypeScript типізуємо параметри і тип повернення — помилки видно одразу.
 */
 
-// **1. Union Types (Обʼєднання типів)**
-
-/*
-Використовується коли значення може бути різних типів.
-Наприклад: id може бути числом або рядком.
-*/
-
-let id: number | string;
-
-id = 10; // ✅
-id = 'abc123'; // ✅
-// id = true;   // ❌ boolean не входить в union
-
-// ✅ Union у параметрах функції
-const printId = (id: number | string) => {
-  console.log(id);
-};
-
-// printId(1)
-// printId("jfnv")
-// printId({})
-
-// ✅ Union з трьома типами
-let value: number | string | boolean;
-
-value = 42;
-value = 'hello';
-value = true;
-
-/*
-На практиці Union використовують для:
-- id (число або рядок)
-- статусів
-- відповідей з сервера
-- полів форм
-*/
-
-// **2. Union тип для масиву**
-
-/*
-Масив може містити елементи РІЗНИХ типів через Union.
-
-Синтаксис: (тип1 | тип2)[]
-*/
-
-// ✅ Масив з трьома типами
-const mixed: (number | string | boolean)[] = [1, 'hello', true, 42, 'world'];
-
-// mixed[0] = {}
-
-// ✅ Масив id (число або рядок)
-const ids: (number | string)[] = [1, 2, 'abc', 'user-10', 3];
-
-ids.push(4); // ✅
-ids.push('xyz'); // ✅
-// ids.push(true); // ❌
-
-// **3. Union тип у полях обʼєкта**
-
-/*
-Поля обʼєкта також можуть мати Union тип.
-Це корисно коли поле може приймати різні значення.
-*/
-
-interface Product {
-  id: number | string;
-  title: string;
-  price: number;
-  discount?: string | number;
+function calcTotalJS(items, discount) {
+  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  return total - total * (discount / 100);
 }
 
-const product1: Product = { id: 1, title: 'Phone', price: 10000 };
-const product2: Product = {
-  id: 'prod-abc',
-  title: 'Laptop',
-  price: 35000,
-  discount: '10%',
-};
-const product3: Product = { id: 2, title: 'Case', price: 500, discount: 50 };
+// const result = calcTotalJS([{ price: 1, qty: 1 }], 2);
+// const result2 = calcTotalJS('not array', 10); - помилка
 
-interface Order1 {
-  id: number | string;
-  status: 'pending' | 'delivered' | 'canceled';
-  total: number;
+// **2. Той самий приклад у TypeScript**
+
+function calcTotalTS(items: CartItem[], discount: number) {
+  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  return total - total * (discount / 100);
 }
 
-const order1: Order1 = { id: 1, status: 'pending', total: 5000 };
-const order2: Order1 = { id: 2, status: 'delivered', total: 12000 };
-const order3: Order1 = { id: 2, status: 'canceled', total: 12000 };
+const result = calcTotalTS([{ price: 100, qty: 2 }], 2);
 
-// order1.status = "done"; // ❌ не входить в union
+// console.log(result);
 
-// **4. Перевірка типів через typeof**
+// const result2 = calcTotalTS('not array', 2);
 
-/*
-Коли змінна має Union тип, TypeScript НЕ ЗНАЄ точно який тип зараз.
-Тому перед використанням специфічних методів — треба ПЕРЕВІРИТИ тип.
+// console.log(result2);
 
-Для цього використовують typeof.*/
-
-const formatId = (id: number | string): string => {
-  if (typeof id === 'string') {
-    return id.toUpperCase();
+const log = (message: string, level: LogLevel) => {
+  if (level === 'error') {
+    console.error(`[${level.toUpperCase()}]:${message}`);
+    return;
   }
-  return id.toFixed();
-};
-
-// console.log(formatId('user-10'));
-
-const printValue = (value: number | string | boolean): void => {
-  if (typeof value === 'number') {
-    console.log('Число:', value * 2);
-  } else if (typeof value === 'string') {
-    console.log('Рядок:', value.toUpperCase());
-  } else {
-    console.log('Булеве:', value ? 'так' : 'ні');
+  if (level === 'warn') {
+    console.info(`[${level.toUpperCase()}]:${message}`);
+    return;
   }
+
+  console.log(`[${level.toUpperCase()}]:${message}`);
 };
 
-// printValue(10); // Число: 20
-// printValue('hello'); // Рядок: HELLO
-// printValue(null); // Булеве: так
+// log('hello', 'error');
 
+// **ВИСНОВКИ (Функції у TypeScript)**
 /*
-ВАЖЛИВО:
-Без typeof TypeScript не дозволить викликати методи,
-які є тільки у одного з типів Union.
-
-// ❌ Помилка без перевірки:
-const bad = (val: number | string) => {
-	val.toUpperCase(); // ❌ number не має toUpperCase
-};
-*/
-
-/*
-На практиці typeof використовують для:
-- обробки даних з форм
-- відповідей з API
-- функцій з гнучкими параметрами
-*/
-
-// **5. Комбінування Union з Type Alias**
-
-/*
-Type Alias + Union = зручний спосіб описати
-набір допустимих значень і повторно використовувати його.
-*/
-
-type Status = 'pending' | 'approved' | 'rejected' | 'done';
-
-let userStatus: Status = 'pending';
-
-// userStatus = 'done';
-
-// ✅ Alias для ролі
-type Role = 'admin' | 'editor' | 'viewer';
-
-// ✅ Alias для id
-type UserId = number | string | null;
-
-// ✅ Використання alias у обʼєкті
-
-interface User {
-  id: UserId;
-  name: string;
-  status: Status;
-  role: Role;
-}
-
-const user1: User = { id: 1, name: 'Ivan', status: 'pending', role: 'admin' };
-const user2: User = {
-  id: 'u-abc',
-  name: 'Olga',
-  status: 'approved',
-  role: 'viewer',
-};
-
-// ✅ Alias у функції
-
-const changeStatus = (user: User, newStatus: Status) => {
-  // console.log('Статус змінено на:', newStatus);
-  return { ...user, status: newStatus };
-};
-
-const updated = changeStatus(user1, 'done');
-
-// console.log(updated);
-
-// ✅ Комбінування кількох alias
-type AdminOrEditor = 'admin' | 'editor';
-
-const canEdit = (role: AdminOrEditor): boolean => {
-  return role === 'admin' || role === 'editor';
-};
-
-// console.log(canEdit('admin')); // true
-// console.log(canEdit('editor')); // true
-// console.log(canEdit('viewer')); // помилка
-
-// **ВИСНОВКИ (Union Types)**
-/*
-1. Union Type дозволяє змінній мати кілька можливих типів.
-2. Синтаксис: тип1 | тип2 | тип3.
-3. Масиви з Union: (тип1 | тип2)[].
-4. Поля обʼєктів також можуть мати Union тип.
-5. typeof обовʼязковий перед використанням специфічних методів.
-6. Type Alias + Union = зручний спосіб описати допустимі значення.
-7. Union робить код гнучким, але typeof зберігає безпеку типів.
+1. У JavaScript помилки у функціях видно тільки під час виконання.
+2. У TypeScript типізуємо параметри і тип повернення — помилки одразу в редакторі.
+3. Literal Types у параметрах обмежують допустимі значення.
+4. void — тип повернення для функцій без return.
 */
 
 // ===================================================================
-// **Literal Types (Літеральні типи)**
+// **Сигнатура функції**
 // ===================================================================
 
 /*
-Literal Type — це тип, який дозволяє КОНКРЕТНЕ значення, а не весь тип.
+Сигнатура функції — опис типів параметрів і типу повернення.
+Синтаксис: (param: type, param: type): returnType => {}
+*/
+
+const canPerformAction = (role: Role, action: Action): boolean => {
+  if (role === 'admin') return true;
+  if (role === 'editor') return action !== 'delete';
+  return action === 'read';
+};
+
+// const result2 = canPerformAction('admin', 'delete');
+// const result3 = canPerformAction('viewer', 'delete');
+// const result4 = canPerformAction('user', 'read');
+
+// console.log(result4);
+
+// **2. Тип повернення (return type)**
+
+const createUser = (id: number, name: string): User => {
+  if (id === 3) {
+    return { id, name, role: 'editor' };
+  }
+  return { id, name, role: 'viewer' };
+};
+
+const user = createUser(1, 'Ivan');
+const user2 = {
+  id: 3,
+  name: 'Vika',
+  role: 'user',
+};
+// console.log(createUser(2, 'Vasyl'));
+// console.log(createUser(3, 'Oleksiy'));
+
+const formatUserLabel = (user: User): string => {
+  return `[${user.role.toUpperCase()}] ${user.name}`;
+};
+
+// console.log(formatUserLabel(user2));
+
+// ✅ Повертає boolean
+const isUserAdmin = (user: User): boolean => user.role === 'admin';
+
+// **3. Неявний тип повернення**
+
+/*
+TypeScript сам визначає тип повернення через Type Inference.
+Явно вказувати рекомендується для складних функцій і публічного API.
+*/
+
+const applyDiscount = (price: number, percent: number) => {
+  return price - price * (percent / 100);
+};
+
+const filterAdminUsers = (users: User[]) => {
+  return users.filter((u) => u.role === 'admin');
+};
+
+// Явний тип — краще для складної логіки
+const getUserRole = (user: User): Role => {
+  if (user.role === 'admin') return 'admin';
+  if (user.id > 1000) return 'viewer';
+  return 'editor';
+};
+
+// **4. Необовʼязкові параметри**
+/*
+Параметр зі знаком ? — необовʼязковий, якщо не передати — буде undefined.
+Синтаксис: param?: type
+Необовʼязкові параметри завжди після обовʼязкових.
+*/
+
+const buildApiUrl = (base: string, endpoint: string, id?: number): string => {
+  return id !== undefined ? `${base}${endpoint}/${id}` : `${base}${endpoint}`;
+};
+
+// console.log(buildApiUrl('https://api.com', '/users'));
+
+// **5. Приклад з кількома необовʼязковими параметрами**
+
+const buildRequest = (
+  url: string,
+  method: ApiMethod,
+  body?: object,
+  token?: string
+) => {
+  return { url, method, body, token };
+};
+
+buildRequest('/api/users', 'GET');
+buildRequest('/api/users', 'POST', { name: 'Ivan' });
+buildRequest('/api/users/1', 'PUT', { name: 'Ivan' }, 'Bearer xyz');
+buildRequest('/api/users/1', 'PUT', undefined, 'Bearer xyz');
+
+// ✅ Перевірка наявності перед використанням
+const sendRequest = (options: ApiRequestOptions): void => {
+  if (options.token) console.log('Auth:', options.token);
+  if (options.body) console.log('Body:', options.body);
+  console.log(`${options.method} ${options.url}`);
+};
+
+// **6. Параметри зі значеннями за замовчуванням**
+
+/*
+Якщо параметр не передано — використовується значення за замовчуванням.
+Синтаксис: param: type = defaultValue
 
 Різниця:
-- string → будь-який рядок
-- "admin" → ТІЛЬКИ рядок "admin"
-
-- number → будь-яке число
-- 200 → ТІЛЬКИ число 200
-
-Синтаксис: "конкретне значення" | "інше значення"
+- param?: type   → не передано = undefined
+- param = value  → не передано = значення за замовчуванням
 */
 
-// **1. Типи літералів**
-
-/*
-Замість широкого типу (string, number) — вказуємо ТОЧНІ допустимі значення.
-TypeScript не дозволить передати нічого іншого.
-*/
-
-// ✅ Рядковий літерал
-let direction: 'left' | 'right' | 'up' | 'down';
-
-direction = 'left'; // ✅
-direction = 'right'; // ✅
-// direction = "forward"; // ❌ не входить у літерал
-
-// ✅ Числовий літерал
-let statusCode: 200 | 201 | 400 | 404 | 500;
-
-statusCode = 200; // ✅
-statusCode = 404; // ✅
-// statusCode = 302; // ❌
-
-// ✅ Булевий літерал
-let isConfirmed: true;
-
-isConfirmed = true;
-// isConfirmed = false; // ❌
-
-// ✅ Літерал у функції
-
-const move = (direction: 'left' | 'right' | 'up' | 'down') => {
-  console.log(`Рух у напрямку: ${direction}`);
+const calc = (a: number, b: number, c = 100) => {
+  return a + b + c;
 };
 
-// move('frvfgvgfv');
+// console.log(calc(1, 2, 3));
+// console.log(calc(1, 2));
 
-// ✅ Літерал як тип повернення
-
-const getRole = (isAdmin: boolean): 'admin' | 'user' => {
-  return isAdmin ? 'admin' : 'user';
+const paginateUsers = (
+  users: User[],
+  page: number = 1,
+  perPage: number = 10
+): User[] => {
+  const start = (page - 1) * perPage;
+  return users.slice(start, start + perPage);
 };
 
-// console.log(getRole(false));
+const allUsers: User[] = Array.from({ length: 25 }, (_, i) => ({
+  id: i + 1,
+  name: `User ${i + 1}`,
+  role: 'viewer',
+}));
 
+// console.log(paginateUsers(allUsers)); // ✅ сторінка 1, по 10
+// console.log(paginateUsers(allUsers, 2)); // ✅ сторінка 2, по 10
+// console.log(paginateUsers(allUsers, 5, 5)); // ✅ сторінка 1, по 5
+// console.log(paginateUsers(allUsers, undefined, 5)); // ✅ сторінка 1, по 5
+
+// **ВИСНОВКИ (Сигнатура функції)**
 /*
-На практиці Literal Types використовують для:
-- напрямків руху
-- HTTP-методів (GET, POST, PUT, DELETE)
-- кодів відповіді
-- фіксованих значень конфігурації
+1. Сигнатура функції описує типи параметрів і тип повернення.
+2. TypeScript перевіряє відповідність типів при виклику.
+3. Неявний тип повернення — через Type Inference, явний — для складної логіки.
+4. Необовʼязкові параметри (?) завжди після обовʼязкових, значення — undefined.
+5. Default-параметри підставляють значення якщо аргумент не передано.
+6. Різниця: ? дає undefined, default дає конкретне значення.
 */
 
-// **2. Типізація конфігурацій, статусів, кнопок**
+// ===================================================================
+// **Функції, що нічого не повертають**
+// ===================================================================
+
+// **1. Функції, що нічого не повертають**
 
 /*
-Literal Types ідеально підходять для опису:
-- статусів сутностей
-- варіантів кнопок
-- тем оформлення
-- розмірів
-- конфігурацій
-
-Це робить код САМОДОКУМЕНТОВАНИМ — одразу видно, які значення допустимі.
+void — тип повернення для функцій які виконують дію,
+але не повертають корисного результату.
 */
 
-// ✅ Статуси замовлення
-type OrderStatus =
-  | 'pending'
-  | 'processing'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled';
+// ✅ void — виконує дію, результат не потрібен
+const updateOrderStatus = (order: Order, status: OrderStatus): void => {
+  order.status = status;
+  console.log(`Order #${order.id} → ${status}`);
+};
 
-interface Order {
-  id: number;
-  status: OrderStatus;
-  total: number;
-}
+const notifyUser = (userId: number, message: string): void => {
+  console.log(`Notify user ${userId}: ${message}`);
+};
+
+const renderOrderList = (orders: Order[]): void => {
+  orders.forEach((o) => console.log(`#${o.id} [${o.status}] — ${o.total} грн`));
+};
 
 const order: Order = { id: 1, status: 'pending', total: 5000 };
-// order.status="done"
 
-// ✅ Варіанти кнопки (UI)
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
-type ButtonSize = 'sm' | 'md' | 'lg';
+// updateOrderStatus(order, 'processing'); // ✅
+// notifyUser(42, 'Ваше замовлення відправлено'); // ✅
+// renderOrderList([order]); // ✅
 
-interface Button {
-  label: string;
-  variant: ButtonVariant;
-  size: ButtonSize;
-  disabled?: boolean;
+// ✅ void як тип колбека
+const processOrders = (
+  orders: Order[],
+  callback: (order: Order) => void
+): void => {
+  orders.forEach(callback);
+};
+
+// processOrders([order], (o) => updateOrderStatus(o, 'shipped')); // ✅
+
+// **2. Відмінність від undefined**
+
+/*
+void — функція нічого не повертає, результат не можна використати.
+undefined — функція явно повертає undefined, це конкретне значення.
+*/
+
+// ✅ void — результат не використовується
+const logAction = (action: string): void => {
+  console.log(`[LOG] ${action}`);
+};
+
+// const logged = logAction('login');
+// console.log(logged.toString()); // ❌ ПОМИЛКА: void не можна використати
+
+// ✅ undefined — результат можна перевірити
+const findOrder = (orders: Order[], id: number): Order | undefined => {
+  return orders.find((o) => o.id === id);
+};
+
+const found = findOrder([order], 1);
+
+if (found !== undefined) {
+  //   console.log(found.status); // ✅ TypeScript знає що це Order
 }
 
-const submitBtn: Button = { label: 'Зберегти', variant: 'primary', size: 'md' };
-const deleteBtn: Button = {
-  label: 'Видалити',
-  variant: 'danger',
-  size: 'sm',
-  disabled: false,
+// ✅ Функція з явним return undefined — відрізняється від void
+const tryGetDiscount = (total: number): number | undefined => {
+  if (total >= 1000) return total * 0.1;
+  return undefined; // явно — знижки немає
 };
 
-// ✅ Теми оформлення
-type Theme = 'light' | 'dark' | 'system';
+const discount = tryGetDiscount(500);
+if (discount !== undefined) {
+  console.log(`Знижка: ${discount} грн`); // ✅
+}
 
-type AppConfig = {
-  theme: Theme;
-  language: 'uk' | 'en' | 'de';
-  fontSize: 'small' | 'medium' | 'large';
-};
-
-const config: AppConfig = {
-  theme: 'dark',
-  language: 'uk',
-  fontSize: 'medium',
-};
-
-// config.theme = "blue"; // ❌
-
-// ✅ HTTP-методи
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-
-type ApiRequest = {
-  url: string;
-  method: HttpMethod;
-  body?: object;
-};
-
-const getUsers: ApiRequest = { url: '/api/users', method: 'GET' };
-const createUser: ApiRequest = {
-  url: '/api/users',
-  method: 'POST',
-  body: { name: 'Ivan' },
-};
-
-// ✅ Функція з literal-параметром
-const setTheme = (theme: Theme): void => {
-  console.log('Тема встановлена:', theme);
-};
-
-// setTheme('dark'); // ✅
-// setTheme('light'); // ✅
-// setTheme("blue"); // ❌
-
-// **ВИСНОВКИ (Literal Types)**
 /*
-1. Literal Type — це тип з КОНКРЕТНИМИ допустимими значеннями.
-2. Можна використовувати рядкові, числові та булеві літерали.
-3. Literal Types роблять код самодокументованим.
-4. Ідеально підходять для статусів, варіантів, конфігурацій.
-5. TypeScript одразу показує помилку при недопустимому значенні.
-6. Комбінуються з Type Alias для повторного використання.
-7. Literal Types + Union = потужний інструмент для опису обмежених наборів значень.
+Коли що використовувати:
+✅ void   — функція виконує дію (лог, запис, рендер, відправка)
+✅ undefined — функція шукає або обчислює, але може не знайти / не повернути
 */
+
+// **ВИСНОВКИ (Функції що нічого не повертають)**
+/*
+1. void — функція виконує side effect, результат не використовується.
+2. undefined — конкретне значення, яке можна перевірити і використати.
+3. TypeScript не дозволяє використовувати результат void-функції.
+4. void типовий для: логування, запису, рендеру, колбеків.
+5. undefined типовий для: пошуку, обчислень які можуть не дати результату. */
 
 // ===================================================================
-// **Type Alias (Псевдоніми типів)**
+// **Функції як типи**
 // ===================================================================
 
-/*
-Type Alias — це НАЗВА для типу.
-Замість того щоб писати тип кожного разу — даємо йому імʼя і використовуємо повторно.
-
-Синтаксис: type Назва = тип;
-*/
+// **1. Оголошення функції у змінній**
 
 /*
-Alias можна створити для будь-якого типу:
-- примітиву
-- union
-- обʼєкта
-- функції
-- масиву
+Функцію можна зберігати у змінній — вона отримує тип автоматично.
+TypeScript виводить тип параметрів і повернення через Type Inference.
 */
 
-type Age = number;
-type Username = string;
-type IsActive = boolean;
-type ApiRequest2 = {
-  url: string;
-  method: HttpMethod;
-  body?: object;
+// TypeScript визначає тип: (price: number, qty: number) => number
+const calcSubtotal = (price: number, qty: number) => price * qty;
+
+// TypeScript визначає тип: (user: User) => string
+const formatUser = (user: User) => `[${user.role}] ${user.name}`;
+
+// ✅ Змінну з функцією можна передавати як аргумент
+const applyToOrders = (orders: Order[], fn: (order: Order) => string) => {
+  return orders.map(fn);
 };
 
-// ✅ Alias для функції
+const result3 = applyToOrders(
+  [{ id: 1, status: 'pending', total: 5000 }],
+  (o) => `#${o.id}: ${o.total} грн`
+); // ✅
 
-type Formatter = (value: number) => string;
+// console.log(result3);
 
-const formatPrice: Formatter = (value) => `${value} грн`;
-const formatPercent: Formatter = (value) => `${value}%`;
-
-// ✅ Alias для масиву
-type NumberList = number[];
-type StringList = string[];
-
-const scores: NumberList = [10, 20, 30];
-const tags: StringList = ['ts', 'js', 'react'];
-
-// **2. Alias для обʼєктів**
-/*
-Найчастіше alias використовують саме для обʼєктів.
-Описуємо структуру один раз — використовуємо скрізь.
-*/
-
-type User2 = {
-  id: number;
-  name: string;
-  email: string;
-  isActive: boolean;
-};
-
-const user3: User2 = {
-  id: 1,
-  name: 'Ivan',
-  email: 'ivan@gmail.com',
-  isActive: true,
-};
-const user4: User2 = {
-  id: 2,
-  name: 'Olga',
-  email: 'olga@gmail.com',
-  isActive: false,
-};
-
-// **5. Побудова нових alias-типів на основі інших**
+// **2. Використання type для функцій**
 
 /*
-Alias можна будувати НА ОСНОВІ вже існуючих alias.
-Це дозволяє створювати складні типи з простих.
+type дозволяє описати сигнатуру функції і повторно використовувати її.
+Синтаксис: type Name = (param: type) => returnType
 */
 
-type Address = {
-  city: string;
-  street: string;
-  house: number;
+type PriceFormatter = (price: number) => string;
+type StatusFormatter = (status: OrderStatus) => string;
+type OrderPredicate = (order: Order) => boolean;
+type UserPredicate = (user: User) => boolean;
+
+// ✅ Використання alias
+const formatPrice: PriceFormatter = (price) => `${price} грн`;
+const formatStatus: StatusFormatter = (status) => status.toUpperCase();
+
+// console.log(formatPrice(5000)); // "5000 грн"
+// console.log(formatStatus('pending')); // "PENDING"
+
+// ✅ Predicate — функція що повертає boolean
+const isExpensive: OrderPredicate = (order) => order.total > 10000;
+const isAdmin: UserPredicate = (user) => user.role === 'admin';
+
+const expensiveOrders = [order].filter(isExpensive); // ✅
+const activeUsers = allUsers.filter(isAdmin); // ✅
+
+// ✅ type функції у полі обʼєкта
+interface OrderHandler {
+  onSuccess: (order: Order) => void;
+  onError: (message: string) => void;
+  validate: (order: Order) => boolean;
+}
+
+const handler: OrderHandler = {
+  onSuccess: (order) => console.log(`Order #${order.id} processed`),
+  onError: (message) => console.error(`Error: ${message}`),
+  validate: (order) => order.total > 0 && order.status !== 'cancelled',
 };
 
-type Contacts = {
-  email: string;
-  phone?: string;
-};
-
-// ✅ Новий тип на основі існуючих
-type Customer = {
-  id: number;
-  name: string;
-  address: Address;
-  contacts: Contacts;
-};
-
-const customer = {
-  id: 1,
-  name: 'Sofia',
-  address: { city: 'Kyiv', street: 'Shevchenka', house: 10 },
-  contacts: { email: 'sofia@gmail.com', phone: '+380991234567' },
-};
-
-// **6. Обʼєднання alias-типів**
+// **3. Функції що нічого не повертають як тип**
 
 /*
-Union обʼєднує кілька alias у ОДИН тип.
-Значення може бути ОДНИМ З варіантів.
+void як тип функції — описує колбеки і обробники подій
+які виконують дію але не повертають результат.
 */
 
-type Dog = {
-  name: string;
-  breed: string;
+type EventHandler = (event: string, payload: unknown) => void;
+type Logger = (level: LogLevel, message: string) => void;
+
+// ✅ EventHandler
+const handleEvent: EventHandler = (event, payload) => {
+  console.log(`Event: ${event}`, payload);
 };
 
-type Cat = {
-  name: string;
-  isIndoor: boolean;
+// ✅ Logger
+const logger: Logger = (level, message) => {
+  console.log(`[${level.toUpperCase()}] ${message}`);
 };
 
-type Bird = {
-  name: string;
-  canFly: boolean;
-};
+// **ВИСНОВКИ (Функції як типи)**
+/*
+1. Функція у змінній отримує тип автоматично через Type Inference.
+2. type дозволяє описати сигнатуру функції і повторно використовувати її.
+3. Типові alias для функцій: Formatter, Predicate, Transform, Handler.
+4. void як тип функції описує колбеки і обробники що не повертають результат.
+5. Функції-типи у полях обʼєктів — стандарт для конфігів і обробників подій.
+*/
 
-type Pet = Dog | Cat | Bird;
-
-const pet1: Pet = {
-  name: 'Buddy',
-  breed: 'Golden Retriever',
-};
-
-const pet2: Pet = {
-  name: 'Whiskers',
-  isIndoor: true,
-};
-
-const pets: Pet[] = [];
+// **1. Callback (колбек)**
 
 /*
-На практиці:
-- різні типи сутностей в одному списку
-- відповіді API з різною структурою
-- події різних типів
+Синтаксис: (callback: (param: type) => returnType) => void
+Колбек описується як тип параметра — так само як number або string.
 */
 
-// **Перетин (intersection)**
+type onError = (lang: 'ua' | 'en') => void;
 
-/*
-Intersection обʼєднує кілька alias в ОДИН тип,
-де обʼєкт МАЄ МАТИ ВСІ поля з усіх типів одночасно.
-
-Синтаксис: тип1 & тип2
-*/
-
-type WithId = { id: number };
-
-type WithTimestamps = {
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type BaseModel = WithId & WithTimestamps;
-
-// ✅ BaseModel вимагає id + createdAt + updatedAt
-
-const entity: BaseModel = {
-  id: 1,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-// ✅ Розширення через intersection
-
-type UserEntity = User & WithTimestamps;
-
-const user5: UserEntity = {
-  id: 1,
-  name: 'Ivan',
-  role: 'admin',
-  status: 'pending',
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-/*
-На практиці intersection використовують для:
-- додавання спільних полів (id, timestamps)
-- розширення базових типів
-- міксинів
-*/
-
-// **ВИСНОВКИ (Intersection Types)**
-/*
-1. Intersection (&) обʼєднує кілька типів — обʼєкт має мати ВСІ поля.
-2. Відрізняється від Union: & — і те, і те; | — або те, або те.
-3. Зручний для обʼєднання незалежних частин структури.
-4. Ідеально підходить для додавання спільних полів (timestamps, status).
-5. Спрощує типізацію API-відповідей через базову обгортку + конкретні дані.
-6. Робить код масштабованим — змінюєш базовий тип, зміни скрізь.
-*/
-
-// ===================================================================
-// **Дискриміновані Union-и (Discriminated Unions)**
-// ===================================================================
-
-/*
-Дискримінований Union — це Union з кількох типів,
-де кожен тип має СПІЛЬНЕ ПОЛЕ з ЛІТЕРАЛЬНИМ значенням.
-
-Це поле називається ДИСКРИМІНАНТ — воно дозволяє TypeScript
-точно визначити, який саме тип зараз використовується.
-
-Синтаксис:
-type A = { kind: "a"; ... }
-type B = { kind: "b"; ... }
-type AB = A | B;
-
-Потім через switch/if по полю kind — TypeScript сам звужує тип.
-*/
-
-// **1. Повідомлення**
-
-/*
-Класичний приклад — система повідомлень.
-Кожен тип повідомлення має свою структуру,
-але спільне поле type з літеральним значенням.
-*/
-
-type TextMessage = {
-  type: 'text';
-  content: string;
-  author: string;
-};
-
-type ImageMessage = {
-  type: 'image';
-  url: string;
-  alt?: string;
-};
-
-type SystemMesage = {
-  type: 'system';
-  message: string;
-  timestamp: Date;
-};
-
-// ✅ Дискримінований Union
-
-type Message = TextMessage | ImageMessage | SystemMesage;
-
-const printMessage = (msg: Message) => {
-  if (msg.type === 'text') {
+const processOrder = (
+  order: Order,
+  location: 'Ukraine' | 'Others',
+  onError: onError
+) => {
+  // Callback
+  if (!order.id) {
+    if (location === 'Ukraine') {
+      onError('ua');
+    } else {
+      onError('en');
+    }
+    return;
   }
-  if (msg.type === 'image') {
-  }
-  if (msg.type === 'system') {
+  order.status = 'processing';
+};
+
+const callbacks: onError = (lang: 'ua' | 'en') => {
+  if (lang === 'ua') {
+    console.log('Помилка: не знайшов це замовлення');
+  } else {
+    console.log('Error: order not found');
   }
 };
 
+processOrder(order, 'Ukraine', callbacks);
+
+// ✅ Колбек що повертає значення
+const findUser = (
+  users: User[],
+  predicate: (user: User) => boolean
+): User | undefined => {
+  return users.find(predicate);
+};
+
+const users: User[] = [
+  { id: 1, name: 'Ivan', role: 'admin' },
+  { id: 2, name: 'Olena', role: 'editor' },
+];
+
+findUser(users, (u) => u.role === 'admin'); // ✅ { id: 1, name: "Ivan", role: "admin" }
+// findUser(users, (u) => u.age > 18);       // ❌ ПОМИЛКА: age не існує у User
+
+// **2. Колбеки з кількома параметрами**
+
 /*
-На практиці:
-- чати та месенджери
-- системні сповіщення
-- логи подій
+Колбек може приймати кілька параметрів — типізуємо кожен окремо.
+Типова ситуація: index, key, додатковий контекст.
 */
 
-// **2. Робота з дискримінантом**
-/*
-Дискримінант — це поле, яке ОДНОЗНАЧНО визначає тип.
-Зазвичай називається: type, kind, tag, status.
+// ✅ Колбек з двома параметрами: елемент + індекс
+const renderOrders = (
+  orders: Order[],
+  render: (order: Order, index: number) => string
+): string[] => {
+  return orders.map(render);
+};
 
-TypeScript автоматично ЗВУЖУЄ тип всередині кожної гілки —
-це називається Type Narrowing.
+renderOrders(
+  [{ id: 1, status: 'pending', total: 3000 }],
+  (order, index) => `${index + 1}. #${order.id} — ${order.total} грн`
+); // ✅
+
+// ✅ Колбек з трьома параметрами: поточний, попередній, результат
+const buildOrderSummary = (
+  orders: Order[],
+  reducer: (acc: number, order: Order, index: number) => number,
+  initial: number
+): number => {
+  return orders.reduce(reducer, initial);
+};
+
+buildOrderSummary(
+  [
+    { id: 1, status: 'shipped', total: 2000 },
+    { id: 2, status: 'pending', total: 3000 },
+  ],
+  (acc, order, index) => {
+    console.log(`[${index}] acc: ${acc}`);
+    return acc + order.total;
+  },
+  0
+); // ✅ 5000
+
+// ✅ Колбек з параметром-об'єктом
+const onOrderEvent = (
+  event: 'created' | 'updated' | 'cancelled',
+  handler: (event: 'created' | 'updated' | 'cancelled', order: Order) => void
+): void => {
+  const mockOrder: Order = { id: 99, status: 'pending', total: 1000 };
+  handler(event, mockOrder);
+};
+
+onOrderEvent('created', (event, order) => {
+  console.log(`Event: ${event}, Order: #${order.id}`);
+}); // ✅
+
+// **3. Колбеки як типи**
+
+/*
+Якщо один і той самий тип колбека використовується в кількох місцях —
+виносимо його у type alias.
 */
 
-type LoadingState = {
-  kind: 'loading';
+type OrderCallback = (order: Order) => void;
+// type OrderPredicate = (order: Order) => boolean;
+type OrderReducer = (acc: number, order: Order) => number;
+type UserCallback = (user: User) => void;
+
+// ✅ Повторне використання alias
+const onSuccess: OrderCallback = (order) =>
+  console.log(`✅ #${order.id} оброблено`);
+const onCancel: OrderCallback = (order) =>
+  console.log(`❌ #${order.id} скасовано`);
+
+// const isExpensive: OrderPredicate = (order) => order.total > 10000;
+const isPending: OrderPredicate = (order) => order.status === 'pending';
+
+const sumTotal: OrderReducer = (acc, order) => acc + order.total;
+
+// ✅ Функції що приймають alias замість inline-типу
+const filterOrders = (orders: Order[], predicate: OrderPredicate): Order[] => {
+  return orders.filter(predicate);
 };
 
-type SuccessState = {
-  kind: 'success';
-  data: string[];
+const reduceOrders = (
+  orders: Order[],
+  reducer: OrderReducer,
+  initial: number
+): number => {
+  return orders.reduce(reducer, initial);
 };
 
-type ErrorState = {
-  kind: 'error';
-  message: string;
-  code: number;
+const orders: Order[] = [
+  { id: 1, status: 'pending', total: 3000 },
+  { id: 2, status: 'shipped', total: 12000 },
+];
+
+filterOrders(orders, isPending); // ✅ [{ id: 1, ... }]
+filterOrders(orders, isExpensive); // ✅ [{ id: 2, ... }]
+reduceOrders(orders, sumTotal, 0); // ✅ 15000
+
+// ✅ Об'єкт з колбеками як alias
+type OrderEventHandlers = {
+  onSuccess: OrderCallback;
+  onError: (message: string) => void;
+  shouldProcess: OrderPredicate;
 };
 
-type RequestState = LoadingState | SuccessState | ErrorState;
-
-const handleState = (state: RequestState) => {
-  if (state.kind === 'loading') {
-  }
-  if (state.kind === 'success') {
-  }
-  if (state.kind === 'error') {
-  }
+const handlers: OrderEventHandlers = {
+  onSuccess,
+  onError: (message) => console.error(`Error: ${message}`),
+  shouldProcess: (order) => order.status === 'pending' && order.total > 0,
 };
 
+handlers.onSuccess(orders[0]); // ✅
+handlers.shouldProcess(orders[1]); // ✅ false
+
+// **ВИСНОВКИ (Колбеки)**
 /*
-ВАЖЛИВО:
-Без дискримінанту TypeScript не знає який тип у Union.
-З дискримінантом — точно знає і підказує правильні поля.
-
-На практиці:
-- стани завантаження (loading / success / error)
-- обробка подій
-- FSM (кінцеві автомати)
-*/
-
-// ===================================================================
-// **Тип Record**
-// ===================================================================
-
-/*
-Record<Keys, Values> — це вбудований утиліт-тип TypeScript
-для опису обʼєкта, де:
-- Keys — тип ключів
-- Values — тип значень
-
-Синтаксис: Record<KeyType, ValueType>
-
-Простими словами:
-- Record<string, number> → обʼєкт де всі ключі string, всі значення number
-- Record<"a" | "b", boolean> → обʼєкт з ключами "a" і "b", значення boolean
-*/
-
-// **1. Тип Record**
-
-/*
-Базове використання Record для опису словників і мап.
-*/
-
-// ✅ Простий Record: ключ — string, значення — number
-
-const scores1: Record<string, number> = {
-  math: 95,
-  physics: 87,
-  chemistry: 92,
-  1: 89,
-};
-
-// ✅ Record з літеральними ключами
-
-type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
-
-const workingHours: Record<Day, number> = {
-  mon: 8,
-  tue: 8,
-  wed: 8,
-  thu: 8,
-  fri: 6,
-  sat: 0,
-  sun: 0,
-};
-
-// ✅ Record з обʼєктом як значенням
-type UserInfo = {
-  name: string;
-  age: number;
-  isConfirmed?: boolean;
-};
-
-const usersById: Record<number, UserInfo> = {
-  1: { name: 'Ivan', age: 30, isConfirmed: true },
-  2: { name: 'Olga', age: 25 },
-  3: { name: 'Sergii', age: 35 },
-};
-
-/*
-На практиці:
-- словники та мапи
-- кеш даних
-- індексовані колекції
-*/
-
-// **ВИСНОВКИ (Record)**
-/*
-1. Record<Keys, Values> — утиліт-тип для обʼєктів з однотипними значеннями.
-2. Keys може бути string, number або літеральним union-типом.
-3. Літеральні ключі змушують TypeScript вимагати всі варіанти.
-4. Record коротший і масштабованіший за ручний опис.
-5. Ручний опис виправданий коли значення різних типів.
-6. Ідеально підходить для словників, мап, конфігурацій, палітр.
-7. Вкладений Record дозволяє описувати матриці дозволів і налаштувань.
+1. Колбек — функція-аргумент, типізується прямо у сигнатурі параметра.
+2. Синтаксис: callback: (param: type) => returnType
+3. TypeScript перевіряє типи параметрів колбека при передачі.
+4. Колбек може приймати кілька параметрів — типізуємо кожен окремо.
+5. Якщо тип колбека повторюється — виносимо у type alias.
+6. Типові alias: Callback, Predicate, Reducer, Handler.
 */
