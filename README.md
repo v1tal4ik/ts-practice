@@ -1,308 +1,299 @@
-# 04. Типізація функцій — TypeScript
+# 05. Enum, Індексні сигнатури, keyof, typeof — TypeScript
 
 ## Зміст
-1. [Функції у TypeScript](#1-функції-у-typescript)
-2. [Сигнатура функції](#2-сигнатура-функції)
-3. [Функції що нічого не повертають](#3-функції-що-нічого-не-повертають)
-4. [Функції як типи](#4-функції-як-типи)
-5. [Методи в об'єктах](#5-методи-в-обєктах)
-6. [Колбеки (Callbacks)](#6-колбеки-callbacks)
+
+1. [Enum](#1-enum)
+2. [Індексні сигнатури](#2-індексні-сигнатури)
+3. [Оператор keyof](#3-оператор-keyof)
+4. [Оператор typeof](#4-оператор-typeof)
+5. [Робота з enum та альтернативи](#5-робота-з-enum-та-альтернативи)
 
 ---
 
-## 1. Функції у TypeScript
+## 1. Enum
 
-У JavaScript функції не мають захисту типів — помилки видно тільки під час виконання. У TypeScript типізуємо параметри і тип повернення — помилки видно одразу.
+Enum — набір іменованих констант, компілюється у реальний JS-об'єкт. Використовується як тип і як значення одночасно.
 
 ```ts
-// ❌ JavaScript — помилки тільки в рантаймі
-function calcTotalJS(items, discount) {
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  return total - total * (discount / 100);
+enum OrderStatus {
+  Pending = 'pending',
+  Shipped = 'shipped',
+  Cancelled = 'cancelled',
 }
-calcTotalJS([{ price: 100, qty: 2 }], "10"); // ✅ JS не свариться — але NaN
 
-// ✅ TypeScript — помилки одразу в редакторі
-type CartItem = { price: number; qty: number };
-
-const calcTotal = (items: CartItem[], discount: number): number => {
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  return total - total * (discount / 100);
-};
-
-// calcTotal([{ price: 100, qty: 2 }], "10"); // ❌ string не є number
-
-// Literal Types у параметрах — тільки допустимі значення
-type LogLevel = "info" | "warn" | "error";
-
-const log = (message: string, level: LogLevel): void => {
-  console.log(`[${level.toUpperCase()}] ${message}`);
-};
-
-log("Сервер запущено", "info"); // ✅
-// log("Тест", "debug");        // ❌
-```
-
-**Висновки:**
-| # | Теза |
-|---|---|
-| 1 | У JavaScript помилки у функціях видно тільки під час виконання |
-| 2 | У TypeScript типізуємо параметри і тип повернення — помилки одразу в редакторі |
-| 3 | Literal Types у параметрах обмежують допустимі значення |
-| 4 | `void` — тип повернення для функцій без `return` |
-
----
-
-## 2. Сигнатура функції
-
-Сигнатура функції — опис типів параметрів і типу повернення. Синтаксис: `(param: type): returnType`.
-
-```ts
-type Role = "admin" | "editor" | "viewer";
-type Status = "active" | "inactive" | "banned";
-type User = { id: number; name: string; status: Status };
-
-// Типізація параметрів і типу повернення
-const canPerformAction = (role: Role, action: "read" | "write" | "delete"): boolean => {
-  if (role === "admin") return true;
-  if (role === "editor") return action !== "delete";
-  return action === "read";
-};
-
-// Необов'язкові параметри (?)
-const buildApiUrl = (base: string, endpoint: string, id?: number): string => {
-  return id !== undefined ? `${base}${endpoint}/${id}` : `${base}${endpoint}`;
-};
-
-buildApiUrl("https://api.com", "/users");     // ✅ без id
-buildApiUrl("https://api.com", "/users", 42); // ✅ з id
-
-// Default-параметри
-const paginateUsers = (users: User[], page: number = 1, perPage: number = 10): User[] => {
-  const start = (page - 1) * perPage;
-  return users.slice(start, start + perPage);
-};
-
-paginateUsers(allUsers);       // ✅ сторінка 1, по 10
-paginateUsers(allUsers, 2);    // ✅ сторінка 2, по 10
-paginateUsers(allUsers, 1, 5); // ✅ сторінка 1, по 5
-```
-
-**Висновки:**
-| # | Теза |
-|---|---|
-| 1 | Сигнатура функції описує типи параметрів і тип повернення |
-| 2 | TypeScript перевіряє відповідність типів при виклику |
-| 3 | Неявний тип повернення — через Type Inference, явний — для складної логіки |
-| 4 | Необов'язкові параметри (`?`) завжди після обов'язкових, значення — `undefined` |
-| 5 | Default-параметри підставляють значення якщо аргумент не передано |
-| 6 | Різниця: `?` дає `undefined`, default дає конкретне значення |
-
----
-
-## 3. Функції що нічого не повертають
-
-`void` — тип повернення для функцій які виконують дію, але не повертають корисного результату.
-
-```ts
-type OrderStatus = "pending" | "processing" | "shipped" | "delivered" | "cancelled";
-type Order = { id: number; status: OrderStatus; total: number };
-
-// ✅ void — виконує дію, результат не потрібен
-const updateOrderStatus = (order: Order, status: OrderStatus): void => {
-  order.status = status;
-  console.log(`Order #${order.id} → ${status}`);
-};
-
-// ✅ void як тип колбека
-const processOrders = (orders: Order[], callback: (order: Order) => void): void => {
-  orders.forEach(callback);
-};
-
-// Відмінність від undefined
-const logAction = (action: string): void => {
-  console.log(`[LOG] ${action}`);
-};
-
-const logged = logAction("login");
-// logged.toString(); // ❌ void не можна використати
-
-// ✅ undefined — результат можна перевірити
-const findOrder = (orders: Order[], id: number): Order | undefined => {
-  return orders.find(o => o.id === id);
-};
-
-const found = findOrder([order], 1);
-if (found !== undefined) {
-  console.log(found.status); // ✅ TypeScript знає що це Order
+enum Priority {
+  Low = 1,
+  Medium,
+  High,
+  Critical,
 }
+
+// Numeric enum — двосторонній маппінг
+enum HttpStatus {
+  OK = 200,
+  NotFound = 404,
+  InternalServerError = 500,
+}
+console.log(HttpStatus[200]); // "OK"
+console.log(HttpStatus.NotFound); // 404
+
+// String enum — тільки Name → value
+const move = (direction: Direction): void => console.log(direction);
+move(Direction.Up); // ✅ "UP"
+// move("UP");        // ❌ string не є Direction
+
+// Автоматичні значення
+enum Step {
+  First = 1,
+  Second,
+  Third,
+  Fourth,
+} // 1, 2, 3, 4
+
+// ❌ Проблема numeric enum
+const setStatus = (s: Status): void => console.log(s);
+setStatus(999); // ✅ TypeScript не свариться — але 999 не існує у Status
+
+// ✅ String enum захищений
+const setSafe = (s: SafeStatus): void => console.log(s);
+// setSafe("active"); // ❌ ПОМИЛКА
 ```
 
 **Висновки:**
 | # | Теза |
 |---|---|
-| 1 | `void` — функція виконує side effect, результат не використовується |
-| 2 | `undefined` — конкретне значення, яке можна перевірити і використати |
-| 3 | TypeScript не дозволяє використовувати результат `void`-функції |
-| 4 | `void` типовий для: логування, запису, рендеру, колбеків |
-| 5 | `undefined` типовий для: пошуку, обчислень які можуть не дати результату |
+| 1 | Enum — набір іменованих констант, компілюється у реальний JS-об'єкт |
+| 2 | Numeric enum: значення 0, 1, 2... або від заданого числа |
+| 3 | Numeric enum має двосторонній маппінг: `Name[0]` = `"Member"` і `Name["Member"]` = `0` |
+| 4 | String enum: явне рядкове значення, без двостороннього маппінгу |
+| 5 | String enum безпечніший — не приймає довільні рядки |
+| 6 | Numeric enum небезпечний — TypeScript приймає будь-яке число |
+| 7 | Автоматичні значення: numeric enum продовжує відлік від останнього явного числа |
+| 8 | Альтернатива — Literal Types: не компілюється у JS |
 
 ---
 
-## 4. Функції як типи
+## 2. Індексні сигнатури
 
-Функцію можна зберігати у змінній і описувати її тип через `type` alias.
+Опис об'єкта з динамічними ключами невідомими наперед. Синтаксис: `{ [key: string]: ValueType }`.
 
 ```ts
-// Type Inference — TypeScript визначає тип автоматично
-const calcSubtotal = (price: number, qty: number) => price * qty;
-// тип: (price: number, qty: number) => number
-
-// type alias для функцій
-type PriceFormatter = (price: number) => string;
-type StatusFormatter = (status: OrderStatus) => string;
-type OrderPredicate = (order: Order) => boolean;
-
-const formatPrice: PriceFormatter = (price) => `${price} грн`;
-const formatStatus: StatusFormatter = (status) => status.toUpperCase();
-const isExpensive: OrderPredicate = (order) => order.total > 10000;
-
-// type функції у полях об'єкта
-type OrderHandler = {
-  onSuccess: (order: Order) => void;
-  onError: (message: string) => void;
-  validate: (order: Order) => boolean;
+// Базовий — словник
+type StatusLabels = { [key: string]: string };
+const statusLabels: StatusLabels = {
+  pending: 'Очікує',
+  shipped: 'Відправлено',
 };
 
-const handler: OrderHandler = {
-  onSuccess: (order) => console.log(`Order #${order.id} processed`),
-  onError: (message) => console.error(`Error: ${message}`),
-  validate: (order) => order.total > 0 && order.status !== "cancelled",
+// Числові ключі
+type ErrorMessages = { [code: number]: string };
+const errorMessages: ErrorMessages = {
+  404: 'Не знайдено',
+  500: 'Помилка сервера',
 };
 
-// void як тип функції — Middleware патерн
-type Middleware = (order: Order, next: () => void) => void;
-
-const runPipeline = (order: Order, middlewares: Middleware[]): void => {
-  const run = (index: number): void => {
-    if (index >= middlewares.length) return;
-    middlewares[index](order, () => run(index + 1));
-  };
-  run(0);
+// Індексна сигнатура + фіксовані поля — ValueType має охоплювати всі поля
+type UserPermissions = {
+  userId: number;
+  role: 'admin' | 'editor' | 'viewer';
+  [resource: string]: string | number; // ✅ охоплює і number, і string
 };
+
+// Динамічне формування
+const groupByStatus = (orders: Order[]): { [status: string]: Order[] } => {
+  const result: { [status: string]: Order[] } = {};
+  for (const order of orders) {
+    if (!result[order.status]) result[order.status] = [];
+    result[order.status].push(order);
+  }
+  return result;
+};
+
+// ❌ Обмеження — значення може бути undefined
+type Cache = { [key: string]: string };
+const value = cache['user_99']; // TypeScript вважає string — насправді undefined
+// value.toUpperCase();          // ❌ RuntimeError
+
+// ✅ Record — строга альтернатива
+type StatusMap = Record<OrderStatus, string>;
+// statusMap["unknown"] = "???"; // ❌ ПОМИЛКА: "unknown" не є OrderStatus
 ```
 
 **Висновки:**
 | # | Теза |
 |---|---|
-| 1 | Функція у змінній отримує тип автоматично через Type Inference |
-| 2 | `type` дозволяє описати сигнатуру функції і повторно використовувати її |
-| 3 | Типові alias для функцій: `Formatter`, `Predicate`, `Handler` |
-| 4 | `void` як тип функції описує колбеки і обробники що не повертають результат |
-| 5 | Функції-типи у полях об'єктів — стандарт для конфігів і обробників подій |
+| 1 | Індексна сигнатура: `{ [key: string]: ValueType }` |
+| 2 | `KeyType` — тільки `string`, `number` або `symbol` |
+| 3 | Всі фіксовані поля мають бути сумісні з `ValueType` |
+| 4 | Значення за невідомим ключем може бути `undefined` — TypeScript не завжди попереджає |
+| 5 | `ValueType` має охоплювати типи всіх фіксованих полів |
+| 6 | `Record<Keys, Value>` — строга альтернатива з обмеженими ключами |
+| 7 | Для динамічних структур (кеш, словники) — індексна сигнатура |
+| 8 | Для фіксованого набору ключів — `Record` |
 
 ---
 
-## 5. Методи в об'єктах
+## 3. Оператор keyof
 
-Метод — це функція у властивості об'єкта. Два синтаксиси: властивість зі стрілкою і скорочений.
+`keyof` повертає union з усіх ключів типу. Якщо тип змінюється — `keyof` оновлюється автоматично.
 
 ```ts
-// Синтаксис 1: властивість з типом функції
-type OrderService = {
-  getById: (id: number) => Order | undefined;
-  updateStatus: (id: number, status: OrderStatus) => void;
-  calcTotal: (orders: Order[]) => number;
+type User = { id: number; name: string; email: string; role: Role };
+type Order = {
+  id: number;
+  status: OrderStatus;
+  total: number;
+  createdAt: string;
 };
 
-// Синтаксис 2: скорочений (стандарт для type і interface)
-type UserService = {
-  findById(id: number): User | undefined;
-  hasPermission(user: User, action: "read" | "write" | "delete"): boolean;
-  deactivate(user: User): void;
+type UserKeys = keyof User; // "id" | "name" | "email" | "role"
+type OrderKeys = keyof Order; // "id" | "status" | "total" | "createdAt"
+
+// ✅ Обмеження параметра — тільки реальні ключі
+const getField = (obj: Order, key: keyof Order): Order[keyof Order] => obj[key];
+
+getField(order, 'total'); // ✅ number
+getField(order, 'status'); // ✅ OrderStatus
+// getField(order, "price"); // ❌ ПОМИЛКА
+
+// ✅ Сортування за полем
+const sortOrders = (orders: Order[], key: keyof Order): Order[] =>
+  [...orders].sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0));
+
+// ✅ Array<keyof T> — масив ключів
+const pickFields = (user: User, keys: Array<keyof User>): Partial<User> => {
+  const result: Partial<User> = {};
+  for (const key of keys) result[key] = user[key] as never;
+  return result;
 };
 
-const userService: UserService = {
-  findById(id) {
-    return { id, name: "Ivan", role: "editor" };
-  },
-  hasPermission(user, action) {
-    if (user.role === "admin") return true;
-    if (user.role === "editor") return action !== "delete";
-    return action === "read";
-  },
-  deactivate(user) {
-    console.log(`User ${user.name} deactivated`);
-  },
-};
+pickFields(user, ['name', 'email']); // ✅
+// pickFields(user, ["name", "age"]); // ❌ ПОМИЛКА
 
-// Методи з необов'язковими і default параметрами
-type CartService = {
-  addItem(item: CartItem): void;
-  applyDiscount(percent: number, minTotal?: number): number;
-  checkout(userId: number, comment?: string): { userId: number; total: number; comment: string };
-};
+// ✅ Комбінація з union
+type SharedKeys = keyof (User & Product); // тільки спільні ключі
+type AllKeys = keyof User | keyof Product; // всі ключі обох типів
 ```
 
 **Висновки:**
 | # | Теза |
 |---|---|
-| 1 | Метод у об'єкті — це функція у властивості, типізується як звичайна функція |
-| 2 | Два синтаксиси: властивість зі стрілкою `prop: () => T` і скорочений `method(): T` |
-| 3 | Скорочений синтаксис читається краще — стандарт для `type` і `interface` |
-| 4 | Параметри методів: обов'язкові, необов'язкові (`?`), зі значенням за замовчуванням |
-| 5 | TypeScript перевіряє типи аргументів при кожному виклику методу |
+| 1 | `keyof` повертає union ключів типу: `keyof User` = `"id" \| "name" \| "email" \| "role"` |
+| 2 | Якщо тип змінюється — `keyof` оновлюється автоматично |
+| 3 | `keyof` у параметрі — TypeScript перевіряє що ключ реально існує |
+| 4 | `Type[keyof Type]` — тип значення для будь-якого ключа |
+| 5 | `Array<keyof T>` — масив ключів з перевіркою типів |
+| 6 | `keyof (A & B)` — тільки спільні ключі обох типів |
+| 7 | `keyof A \| keyof B` — всі ключі обох типів |
+| 8 | Без `keyof` — ручний каст; з `keyof` — автоматична перевірка |
 
 ---
 
-## 6. Колбеки (Callbacks)
+## 4. Оператор typeof
 
-Колбек — функція, яку передають як аргумент іншій функції. Типізується прямо у сигнатурі параметра.
+`typeof` витягує тип з існуючої змінної. Не плутати з JS `typeof` — працює тільки на рівні типів.
 
 ```ts
-// Колбек з одним параметром
-const processOrder = (order: Order, onComplete: (order: Order) => void): void => {
-  order.status = "processing";
-  onComplete(order);
-};
+// Тип з об'єкта — не дублюємо структуру
+const defaultConfig = { host: 'localhost', port: 3000, debug: false };
+type Config = typeof defaultConfig;
+// { host: string; port: number; debug: boolean }
 
-// Колбек що повертає значення
-const findUser = (users: User[], predicate: (user: User) => boolean): User | undefined => {
-  return users.find(predicate);
-};
+// as const → Literal Type
+const defaultStatus = 'pending' as const;
+type DefaultStatus = typeof defaultStatus; // "pending", не string
 
-findUser(users, (u) => u.role === "admin"); // ✅
-// findUser(users, (u) => u.age > 18);      // ❌ age не існує у User
+// Тип з шаблонного об'єкта
+const orderTemplate = { id: 0, status: 'pending' as OrderStatus, total: 0 };
+type Order = typeof orderTemplate;
 
-// Колбек з кількома параметрами
-const renderOrders = (orders: Order[], render: (order: Order, index: number) => string): string[] => {
-  return orders.map(render);
-};
+// keyof typeof — ключі об'єкта без явного type
+const statusLabels = { pending: 'Очікує', shipped: 'Відправлено' };
+type StatusKey = keyof typeof statusLabels; // "pending" | "shipped"
 
-// Колбеки як type alias — для повторного використання
-type OrderCallback = (order: Order) => void;
-type OrderPredicate = (order: Order) => boolean;
-type OrderReducer = (acc: number, order: Order) => number;
+// as const об'єкт як enum-замінник
+const HttpMethod = { GET: 'GET', POST: 'POST', PUT: 'PUT' } as const;
+type HttpMethodValue = (typeof HttpMethod)[keyof typeof HttpMethod]; // "GET" | "POST" | "PUT"
 
-const isPending: OrderPredicate = (order) => order.status === "pending";
-const sumTotal: OrderReducer = (acc, order) => acc + order.total;
+// typeof arr[number] — тип елемента масиву
+const defaultRoles = ['admin', 'editor', 'viewer'] as const;
+type Role = (typeof defaultRoles)[number]; // "admin" | "editor" | "viewer"
 
-const filterOrders = (orders: Order[], predicate: OrderPredicate): Order[] =>
-  orders.filter(predicate);
-
-const reduceOrders = (orders: Order[], reducer: OrderReducer, initial: number): number =>
-  orders.reduce(reducer, initial);
-
-filterOrders(orders, isPending);    // ✅
-reduceOrders(orders, sumTotal, 0);  // ✅ 15000
+// ReturnType і Parameters
+const createUser = (id: number, name: string, role: Role) => ({
+  id,
+  name,
+  role,
+});
+type CreatedUser = ReturnType<typeof createUser>;
+type CreateUserParams = Parameters<typeof createUser>; // [number, string, Role]
 ```
 
 **Висновки:**
 | # | Теза |
 |---|---|
-| 1 | Колбек — функція-аргумент, типізується прямо у сигнатурі параметра |
-| 2 | Синтаксис: `callback: (param: type) => returnType` |
-| 3 | TypeScript перевіряє типи параметрів колбека при передачі |
-| 4 | Колбек може приймати кілька параметрів — типізуємо кожен окремо |
-| 5 | Якщо тип колбека повторюється — виносимо у `type` alias |
-| 6 | Типові alias: `Callback`, `Predicate`, `Reducer`, `Handler` |
+| 1 | `typeof` витягує тип з існуючої змінної — не дублюємо структуру вручну |
+| 2 | Зміна об'єкта автоматично оновлює виведений тип |
+| 3 | `keyof typeof obj` — union ключів об'єкта без явного `type` alias |
+| 4 | `as const` + `typeof` — точні Literal Types замість широких `string`/`number` |
+| 5 | `typeof arr[number]` — тип елемента масиву |
+| 6 | `ReturnType<typeof fn>` — тип повернення функції |
+| 7 | `Parameters<typeof fn>` — типи параметрів як tuple |
+| 8 | `typeof` ≠ JS `typeof` — TypeScript `typeof` тільки на рівні типів |
+
+---
+
+## 5. Робота з enum та альтернативи
+
+Три підходи до іменованих констант і коли який використовувати.
+
+```ts
+// Варіант 1: enum
+enum OrderStatusEnum {
+  Pending = 'pending',
+  Shipped = 'shipped',
+}
+processEnum(OrderStatusEnum.Shipped); // ✅
+// processEnum("shipped");             // ❌ string не є enum
+
+// Варіант 2: union-літерали
+type OrderStatusUnion = 'pending' | 'shipped' | 'cancelled';
+processUnion('shipped'); // ✅ рядок напряму
+
+// Варіант 3: keyof typeof патерн (рекомендований)
+const ORDER_STATUS = {
+  Pending: 'pending',
+  Shipped: 'shipped',
+  Cancelled: 'cancelled',
+} as const;
+
+type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS];
+// "pending" | "shipped" | "cancelled"
+
+updateStatus(ORDER_STATUS.Shipped); // ✅ через об'єкт
+updateStatus('shipped'); // ✅ рядок напряму — на відміну від enum
+// updateStatus("done");            // ❌ ПОМИЛКА
+
+// Доступ у рантаймі + type guard
+const allStatuses = Object.values(ORDER_STATUS);
+const isValidStatus = (v: string): v is OrderStatus =>
+  (Object.values(ORDER_STATUS) as string[]).includes(v);
+
+// ❌ const enum — не використовувати з Vite/esbuild/SWC
+const enum Direction {
+  Up = 'UP',
+  Down = 'DOWN',
+} // ❌ ReferenceError у Vite
+```
+
+**Висновки:**
+| # | Теза |
+|---|---|
+| 1 | Enum компілюється у JS-об'єкт — доступний у рантаймі, але збільшує бандл |
+| 2 | Union-літерали зникають після компіляції — нульовий вплив на бандл |
+| 3 | String enum безпечніший за numeric — не приймає довільні числа |
+| 4 | `const enum` підставляє значення напряму — несумісний з Vite/esbuild/SWC |
+| 5 | У проектах на Vite — не використовувати `const enum` |
+| 6 | Патерн `keyof typeof`: `as const` об'єкт + `type = typeof OBJ[keyof typeof OBJ]` |
+| 7 | `keyof typeof` патерн: сумісний з рядками, доступний у рантаймі, працює з будь-яким бандлером |
+| 8 | Union — прості статуси; enum — потрібен об'єкт у рантаймі; `keyof typeof` — універсальна альтернатива |

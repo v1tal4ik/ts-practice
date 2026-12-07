@@ -1,586 +1,470 @@
-import type {
-  LogLevel,
-  Role,
-  Action,
-  ApiMethod,
-  CartItem,
-  User,
-  ApiRequestOptions,
-  OrderStatus,
-  Order,
-} from './types';
-
 // ===================================================================
-// **Функції у TypeScript**
+// **Enum**
 // ===================================================================
 
 /*
-У JavaScript функції не мають захисту типів — помилки видно тільки під час виконання.
-У TypeScript типізуємо параметри і тип повернення — помилки видно одразу.
+Enum (перелічення) — спосіб задати набір іменованих констант.
+На відміну від Literal Types, enum компілюється у реальний JavaScript-об'єкт.
 */
 
-function calcTotalJS(items, discount) {
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  return total - total * (discount / 100);
+// **1. Enum (перелічення)**
+
+/*
+Синтаксис: enum Name { Member, Member, ... }
+Кожен член enum — це іменована константа.
+Використовується як тип і як значення одночасно.
+*/
+
+enum OrderStatus {
+  Pending,
+  Processing,
+  Shipped,
+  Delivered,
+  Cancelled,
 }
 
-// const result = calcTotalJS([{ price: 1, qty: 1 }], 2);
-// const result2 = calcTotalJS('not array', 10); - помилка
-
-// **2. Той самий приклад у TypeScript**
-
-function calcTotalTS(items: CartItem[], discount: number) {
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  return total - total * (discount / 100);
+enum Role {
+  Admin,
+  Editor,
+  Viewer,
 }
 
-const result = calcTotalTS([{ price: 100, qty: 2 }], 2);
-
-// console.log(result);
-
-// const result2 = calcTotalTS('not array', 2);
-
-// console.log(result2);
-
-const log = (message: string, level: LogLevel) => {
-  if (level === 'error') {
-    console.error(`[${level.toUpperCase()}]:${message}`);
-    return;
-  }
-  if (level === 'warn') {
-    console.info(`[${level.toUpperCase()}]:${message}`);
-    return;
-  }
-
-  console.log(`[${level.toUpperCase()}]:${message}`);
+type Order = {
+  id: number;
+  status: OrderStatus;
+  total: number;
 };
 
-// log('hello', 'error');
-
-// **ВИСНОВКИ (Функції у TypeScript)**
-/*
-1. У JavaScript помилки у функціях видно тільки під час виконання.
-2. У TypeScript типізуємо параметри і тип повернення — помилки одразу в редакторі.
-3. Literal Types у параметрах обмежують допустимі значення.
-4. void — тип повернення для функцій без return.
-*/
-
-// ===================================================================
-// **Сигнатура функції**
-// ===================================================================
-
-/*
-Сигнатура функції — опис типів параметрів і типу повернення.
-Синтаксис: (param: type, param: type): returnType => {}
-*/
-
-const canPerformAction = (role: Role, action: Action): boolean => {
-  if (role === 'admin') return true;
-  if (role === 'editor') return action !== 'delete';
-  return action === 'read';
+type User = {
+  id: number;
+  name: string;
+  role: Role;
 };
 
-// const result2 = canPerformAction('admin', 'delete');
-// const result3 = canPerformAction('viewer', 'delete');
-// const result4 = canPerformAction('user', 'read');
-
-// console.log(result4);
-
-// **2. Тип повернення (return type)**
-
-const createUser = (id: number, name: string): User => {
-  if (id === 3) {
-    return { id, name, role: 'editor' };
-  }
-  return { id, name, role: 'viewer' };
+const order: Order = {
+  id: 1,
+  status: OrderStatus.Pending,
+  total: 500,
 };
 
-const user = createUser(1, 'Ivan');
-const user2 = {
-  id: 3,
-  name: 'Vika',
-  role: 'user',
-};
-// console.log(createUser(2, 'Vasyl'));
-// console.log(createUser(3, 'Oleksiy'));
-
-const formatUserLabel = (user: User): string => {
-  return `[${user.role.toUpperCase()}] ${user.name}`;
+const user = {
+  id: 1,
+  name: 'ivan',
+  role: Role.Viewer,
 };
 
-// console.log(formatUserLabel(user2));
+const updateStatus = (order: Order, newStatus: OrderStatus): Order => {
+  order.status = newStatus;
+  //   console.log(`Order #${order.id} → ${OrderStatus[newStatus]}`);
+  return order;
+};
 
-// ✅ Повертає boolean
-const isUserAdmin = (user: User): boolean => user.role === 'admin';
+const res = updateStatus(order, OrderStatus.Shipped);
 
-// **3. Неявний тип повернення**
+// console.log(res);
+
+// **2. Numeric enums**
 
 /*
-TypeScript сам визначає тип повернення через Type Inference.
-Явно вказувати рекомендується для складних функцій і публічного API.
+За замовчуванням enum — числовий: перший член = 0, далі +1.
+Можна задати початкове значення вручну.
+Числовий enum компілюється у двосторонній об'єкт: Name[0] = "Pending", Name["Pending"] = 0.
 */
 
-const applyDiscount = (price: number, percent: number) => {
-  return price - price * (percent / 100);
-};
-
-const filterAdminUsers = (users: User[]) => {
-  return users.filter((u) => u.role === 'admin');
-};
-
-// Явний тип — краще для складної логіки
-const getUserRole = (user: User): Role => {
-  if (user.role === 'admin') return 'admin';
-  if (user.id > 1000) return 'viewer';
-  return 'editor';
-};
-
-// **4. Необовʼязкові параметри**
-/*
-Параметр зі знаком ? — необовʼязковий, якщо не передати — буде undefined.
-Синтаксис: param?: type
-Необовʼязкові параметри завжди після обовʼязкових.
-*/
-
-const buildApiUrl = (base: string, endpoint: string, id?: number): string => {
-  return id !== undefined ? `${base}${endpoint}/${id}` : `${base}${endpoint}`;
-};
-
-// console.log(buildApiUrl('https://api.com', '/users'));
-
-// **5. Приклад з кількома необовʼязковими параметрами**
-
-const buildRequest = (
-  url: string,
-  method: ApiMethod,
-  body?: object,
-  token?: string
-) => {
-  return { url, method, body, token };
-};
-
-buildRequest('/api/users', 'GET');
-buildRequest('/api/users', 'POST', { name: 'Ivan' });
-buildRequest('/api/users/1', 'PUT', { name: 'Ivan' }, 'Bearer xyz');
-buildRequest('/api/users/1', 'PUT', undefined, 'Bearer xyz');
-
-// ✅ Перевірка наявності перед використанням
-const sendRequest = (options: ApiRequestOptions): void => {
-  if (options.token) console.log('Auth:', options.token);
-  if (options.body) console.log('Body:', options.body);
-  console.log(`${options.method} ${options.url}`);
-};
-
-// **6. Параметри зі значеннями за замовчуванням**
-
-/*
-Якщо параметр не передано — використовується значення за замовчуванням.
-Синтаксис: param: type = defaultValue
-
-Різниця:
-- param?: type   → не передано = undefined
-- param = value  → не передано = значення за замовчуванням
-*/
-
-const calc = (a: number, b: number, c = 100) => {
-  return a + b + c;
-};
-
-// console.log(calc(1, 2, 3));
-// console.log(calc(1, 2));
-
-const paginateUsers = (
-  users: User[],
-  page: number = 1,
-  perPage: number = 10
-): User[] => {
-  const start = (page - 1) * perPage;
-  return users.slice(start, start + perPage);
-};
-
-const allUsers: User[] = Array.from({ length: 25 }, (_, i) => ({
-  id: i + 1,
-  name: `User ${i + 1}`,
-  role: 'viewer',
-}));
-
-// console.log(paginateUsers(allUsers)); // ✅ сторінка 1, по 10
-// console.log(paginateUsers(allUsers, 2)); // ✅ сторінка 2, по 10
-// console.log(paginateUsers(allUsers, 5, 5)); // ✅ сторінка 1, по 5
-// console.log(paginateUsers(allUsers, undefined, 5)); // ✅ сторінка 1, по 5
-
-// **ВИСНОВКИ (Сигнатура функції)**
-/*
-1. Сигнатура функції описує типи параметрів і тип повернення.
-2. TypeScript перевіряє відповідність типів при виклику.
-3. Неявний тип повернення — через Type Inference, явний — для складної логіки.
-4. Необовʼязкові параметри (?) завжди після обовʼязкових, значення — undefined.
-5. Default-параметри підставляють значення якщо аргумент не передано.
-6. Різниця: ? дає undefined, default дає конкретне значення.
-*/
-
-// ===================================================================
-// **Функції, що нічого не повертають**
-// ===================================================================
-
-// **1. Функції, що нічого не повертають**
-
-/*
-void — тип повернення для функцій які виконують дію,
-але не повертають корисного результату.
-*/
-
-// ✅ void — виконує дію, результат не потрібен
-const updateOrderStatus = (order: Order, status: OrderStatus): void => {
-  order.status = status;
-  console.log(`Order #${order.id} → ${status}`);
-};
-
-const notifyUser = (userId: number, message: string): void => {
-  console.log(`Notify user ${userId}: ${message}`);
-};
-
-const renderOrderList = (orders: Order[]): void => {
-  orders.forEach((o) => console.log(`#${o.id} [${o.status}] — ${o.total} грн`));
-};
-
-const order: Order = { id: 1, status: 'pending', total: 5000 };
-
-// updateOrderStatus(order, 'processing'); // ✅
-// notifyUser(42, 'Ваше замовлення відправлено'); // ✅
-// renderOrderList([order]); // ✅
-
-// ✅ void як тип колбека
-const processOrders = (
-  orders: Order[],
-  callback: (order: Order) => void
-): void => {
-  orders.forEach(callback);
-};
-
-// processOrders([order], (o) => updateOrderStatus(o, 'shipped')); // ✅
-
-// **2. Відмінність від undefined**
-
-/*
-void — функція нічого не повертає, результат не можна використати.
-undefined — функція явно повертає undefined, це конкретне значення.
-*/
-
-// ✅ void — результат не використовується
-const logAction = (action: string): void => {
-  console.log(`[LOG] ${action}`);
-};
-
-// const logged = logAction('login');
-// console.log(logged.toString()); // ❌ ПОМИЛКА: void не можна використати
-
-// ✅ undefined — результат можна перевірити
-const findOrder = (orders: Order[], id: number): Order | undefined => {
-  return orders.find((o) => o.id === id);
-};
-
-const found = findOrder([order], 1);
-
-if (found !== undefined) {
-  //   console.log(found.status); // ✅ TypeScript знає що це Order
+enum HttpStatus {
+  OK = 200,
+  Created = 201,
+  BadRequest = 400,
+  Unauthorized = 401,
+  NotFound = 404,
+  InternalServerError = 500,
 }
 
-// ✅ Функція з явним return undefined — відрізняється від void
-const tryGetDiscount = (total: number): number | undefined => {
-  if (total >= 1000) return total * 0.1;
-  return undefined; // явно — знижки немає
+enum Priority {
+  Low = 1,
+  Medium = 2,
+  High = 3,
+  Critical = 4,
+}
+
+type ApiResponse = {
+  status: HttpStatus;
+  data: unknown;
+  message: string;
 };
 
-const discount = tryGetDiscount(500);
-if (discount !== undefined) {
-  console.log(`Знижка: ${discount} грн`); // ✅
+// 200 ..... 399 - Success
+const isSuccess = (status: HttpStatus): boolean => {
+  return status >= HttpStatus.OK && status < HttpStatus.BadRequest;
+};
+
+// console.log(isSuccess(HttpStatus.OK));
+// console.log(isSuccess(HttpStatus.BadRequest));
+
+// console.log(HttpStatus.OK);
+// console.log(HttpStatus[200]);
+
+// **3. String enums**
+
+/*
+String enum — кожен член має явне рядкове значення.
+Не має двостороннього маппінгу — тільки Name → value.
+Значення читабельні у логах, мережевих запитах, базі даних.
+*/
+
+enum Direction {
+  up = 'UP',
+  dowm = 'DOWN',
+  left = 'LEFT',
+  right = 'RIGHT',
 }
+
+// ✅ String enum у функції
+
+const move = (direction: Direction) => {
+  console.log('Moving:', direction);
+};
+
+// move(Direction.up);
+// move("UP"); // помилка
+
+// **4. Автоматичні значення**
+
+/*
+Numeric enum: якщо задати перше значення — решта продовжується автоматично.
+Можна задавати значення частково — решта рахується від останнього явного.
+String enum: автоматичних значень немає — кожен член треба задавати явно.
+*/
+
+// ✅ Автоматичний відлік від заданого числа
+enum StatusCode {
+  Continue = 100,
+  OK = 200,
+  // Created = 201 — автоматично, але краще явно для HTTP
+  BadRequest = 400,
+  NotFound = 404,
+}
+
+// ✅ Частковий автоматичний відлік
+enum Step {
+  First = 1,
+  Second, // 2 — автоматично
+  Third, // 3 — автоматично
+  Fourth, // 4 — автоматично
+  Five,
+}
+
+// console.log(Step.Five);
+
+// **5. Потенційні проблеми**
+
+/*
+Numeric enum дозволяє передати будь-яке число — TypeScript не перевіряє діапазон.
+String enum — безпечніший: тільки явно оголошені значення.
+Const enum — компілюється у числа без об'єкта, але має обмеження.
+Альтернатива enum — Literal Types + type alias (без компіляції у JS).
+*/
+
+enum Status {
+  Active = 1,
+  Inactive = 2,
+  Banned = 3,
+}
+
+// ❌ Проблема numeric enum — TypeScript приймає будь-яке число
+const setStatus = (status: Status): void => {
+  console.log(status);
+};
+
+// setStatus(Status.Active);
+
+// ✅ String enum — захищений від цього
+enum SafeStatus {
+  Active = 'active',
+  Inactive = 'inactive',
+  Banned = 'banned',
+}
+
+const setSafeStatus = (status: SafeStatus): void => {
+  console.log(status);
+};
+
+// setSafeStatus(SafeStatus.Active); // ✅
+// setSafeStatus("active");        // ❌ ПОМИЛКА: string не є SafeStatus
+
+// ✅ Альтернатива: Literal Types — без компіляції у JS-об'єкт
+type OrderStatusLiteral =
+  | 'pending'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+const setOrderStatus = (status: OrderStatusLiteral): void => {
+  console.log(status);
+};
+
+// setOrderStatus('pending'); // ✅
+// setOrderStatus("done");  // ❌ ПОМИЛКА
 
 /*
 Коли що використовувати:
-✅ void   — функція виконує дію (лог, запис, рендер, відправка)
-✅ undefined — функція шукає або обчислює, але може не знайти / не повернути
+✅ String enum   — коли значення читаються у логах / API / БД
+✅ Numeric enum  — коли важливий порядок або числове порівняння (пріоритети, кроки)
+✅ Literal Types — коли не потрібен JS-об'єкт і достатньо перевірки типів
+❌ Numeric enum  — не використовувати там де важлива строга перевірка значень
 */
 
-// **ВИСНОВКИ (Функції що нічого не повертають)**
+// **ВИСНОВКИ (Enum)**
 /*
-1. void — функція виконує side effect, результат не використовується.
-2. undefined — конкретне значення, яке можна перевірити і використати.
-3. TypeScript не дозволяє використовувати результат void-функції.
-4. void типовий для: логування, запису, рендеру, колбеків.
-5. undefined типовий для: пошуку, обчислень які можуть не дати результату. */
-
-// ===================================================================
-// **Функції як типи**
-// ===================================================================
-
-// **1. Оголошення функції у змінній**
-
-/*
-Функцію можна зберігати у змінній — вона отримує тип автоматично.
-TypeScript виводить тип параметрів і повернення через Type Inference.
+1. Enum — набір іменованих констант, компілюється у реальний JS-об'єкт.
+2. Numeric enum: значення за замовчуванням 0, 1, 2... або від заданого числа.
+3. Numeric enum має двосторонній маппінг: Name[0] = "Member" і Name["Member"] = 0.
+4. String enum: кожен член має явне рядкове значення, без двостороннього маппінгу.
+5. String enum безпечніший — не приймає довільні рядки, тільки члени enum.
+6. Numeric enum небезпечний — TypeScript приймає будь-яке число замість члена enum.
+7. Автоматичні значення: numeric enum продовжує відлік від останнього явного числа.
+8. Альтернатива enum — Literal Types: не компілюється у JS, достатньо для більшості задач.
 */
 
-// TypeScript визначає тип: (price: number, qty: number) => number
-const calcSubtotal = (price: number, qty: number) => price * qty;
+// / **1. Індексні сигнатури**
 
-// TypeScript визначає тип: (user: User) => string
-const formatUser = (user: User) => `[${user.role}] ${user.name}`;
+/*
+Синтаксис: { [key: KeyType]: ValueType }
+KeyType може бути тільки string, number або symbol.
+Всі значення об'єкта мають відповідати ValueType.
+*/
 
-// ✅ Змінну з функцією можна передавати як аргумент
-const applyToOrders = (orders: Order[], fn: (order: Order) => string) => {
-  return orders.map(fn);
+// ✅ Базовий приклад — словник з рядковими ключами
+type StatusLabels = {
+  [key: string]: string;
 };
 
-const result3 = applyToOrders(
-  [{ id: 1, status: 'pending', total: 5000 }],
-  (o) => `#${o.id}: ${o.total} грн`
-); // ✅
+const statusLabels: StatusLabels = {
+  pending: 'Очікує',
+  processing: 'Обробляється',
+  shipped: 'Відправлено',
+  delivered: 'Доставлено',
+  cancelled: 'Скасовано',
+};
 
-// console.log(result3);
+// console.log(statusLabels['pending']); // "Очікує"
+// console.log(statusLabels['shipped']); // "Відправлено"
+// console.log(statusLabels['unknown']); // undefined — TypeScript не попередить
 
-// **2. Використання type для функцій**
+// ✅ Числові ключі — індексований масивоподібний об'єкт
+type ErrorMessages = {
+  [code: number]: string;
+};
+
+const errorMessages: ErrorMessages = {
+  400: 'Невірний запит',
+  401: 'Не авторизовано',
+  404: 'Не знайдено',
+  500: 'Помилка сервера',
+};
+
+// console.log(errorMessages[404]); // "Не знайдено"
+// console.log(errorMessages[403]); // undefined
+
+// ✅ Індексна сигнатура + фіксовані поля
+type UserPermissions = {
+  userId: number;
+  role: 'admin' | 'editor' | 'viewer';
+  [resource: string]: string | number; // фіксовані поля мають входити у ValueType
+};
+
+const permissions: UserPermissions = {
+  userId: 1,
+  role: 'admin',
+  orders: 'read:write',
+  products: 'read',
+  users: 'read:write:delete',
+};
+
+// ✅ Динамічне формування об'єкта
+type Order1 = { id: number; status: OrderStatusLiteral; total: number };
+
+const groupByStatus = (orders: Order1[]): { [status: string]: Order1[] } => {
+  const result: { [status: string]: Order1[] } = {};
+  for (const order of orders) {
+    if (!result[order.status]) result[order.status] = [];
+    result[order.status].push(order);
+  }
+  return result;
+};
+
+const orders: Order1[] = [
+  { id: 1, status: 'pending', total: 3000 },
+  { id: 2, status: 'shipped', total: 5000 },
+  { id: 3, status: 'pending', total: 1500 },
+];
+
+const grouped = groupByStatus(orders);
+// console.log(grouped['pending']); // [{ id: 1, ... }, { id: 3, ... }]
+// console.log(grouped['shipped']); // [{ id: 2, ... }]
+
+// **2. Обмеження**
 
 /*
-type дозволяє описати сигнатуру функції і повторно використовувати її.
-Синтаксис: type Name = (param: type) => returnType
+1. KeyType — тільки string, number або symbol.
+2. Всі фіксовані поля мають бути сумісні з ValueType індексної сигнатури.
+3. Індексна сигнатура не гарантує наявність ключа — значення може бути undefined.
+4. Не можна використовувати Literal Types як KeyType напряму.
+5. Для строгої перевірки ключів — використовувати Record<Keys, Value> або mapped types.
 */
 
-type PriceFormatter = (price: number) => string;
-type StatusFormatter = (status: OrderStatus) => string;
-type OrderPredicate = (order: Order) => boolean;
-type UserPredicate = (user: User) => boolean;
+// ❌ Обмеження 1: KeyType не може бути Literal Type
+// type Wrong = { ["pending" | "shipped"]: string }; // ❌ синтаксична помилка
 
-// ✅ Використання alias
-const formatPrice: PriceFormatter = (price) => `${price} грн`;
-const formatStatus: StatusFormatter = (status) => status.toUpperCase();
+// ❌ Обмеження 2: фіксовані поля мають входити у ValueType
+// type Broken = {
+// 	id: number;           // ❌ number не входить у string
+// 	[key: string]: string;
+// };
 
-// console.log(formatPrice(5000)); // "5000 грн"
-// console.log(formatStatus('pending')); // "PENDING"
+// ✅ Правильно — ValueType охоплює всі фіксовані поля
+type Config = {
+  name: string;
+  version: string;
+  [key: string]: string; // ✅ name і version — теж string
+};
 
-// ✅ Predicate — функція що повертає boolean
-const isExpensive: OrderPredicate = (order) => order.total > 10000;
-const isAdmin: UserPredicate = (user) => user.role === 'admin';
+// ✅ Або розширити ValueType через union
+type FlexConfig = {
+  id: number;
+  name: string;
+  [key: string]: string | number; // ✅ охоплює і number, і string
+};
 
-const expensiveOrders = [order].filter(isExpensive); // ✅
-const activeUsers = allUsers.filter(isAdmin); // ✅
+// ❌ Обмеження 3: значення може бути undefined — TypeScript не завжди попереджає
+type Cache = { [key: string]: string };
+const cache: Cache = { user_1: 'Ivan' };
 
-// ✅ type функції у полі обʼєкта
-interface OrderHandler {
-  onSuccess: (order: Order) => void;
-  onError: (message: string) => void;
-  validate: (order: Order) => boolean;
+const value = cache['user_99']; // TypeScript вважає що це string — але насправді undefined
+// value.toUpperCase(); // ❌ RuntimeError: Cannot read properties of undefined
+
+// ✅ Захист через перевірку
+if (cache['user_99'] !== undefined) {
+  //   console.log(cache['user_99'].toUpperCase()); // ✅
 }
 
-const handler: OrderHandler = {
-  onSuccess: (order) => console.log(`Order #${order.id} processed`),
-  onError: (message) => console.error(`Error: ${message}`),
-  validate: (order) => order.total > 0 && order.status !== 'cancelled',
-};
-
-// **3. Функції що нічого не повертають як тип**
-
+// **ВИСНОВКИ (Індексні сигнатури)**
 /*
-void як тип функції — описує колбеки і обробники подій
-які виконують дію але не повертають результат.
+1. Індексна сигнатура описує об'єкт з динамічними ключами: { [key: string]: ValueType }.
+2. KeyType — тільки string, number або symbol.
+3. Всі фіксовані поля об'єкта мають бути сумісні з ValueType.
+4. Значення за невідомим ключем може бути undefined — TypeScript не завжди попереджає.
+5. Індексна сигнатура + фіксовані поля — ValueType має охоплювати типи всіх полів.
+6. Record<Keys, Value> — строга альтернатива: ключі обмежені конкретним типом.
+7. Для динамічних структур (групування, кеш, словники) — індексна сигнатура.
+8. Для фіксованого набору ключів — Record або mapped types.
 */
 
-type EventHandler = (event: string, payload: unknown) => void;
-type Logger = (level: LogLevel, message: string) => void;
-
-// ✅ EventHandler
-const handleEvent: EventHandler = (event, payload) => {
-  console.log(`Event: ${event}`, payload);
-};
-
-// ✅ Logger
-const logger: Logger = (level, message) => {
-  console.log(`[${level.toUpperCase()}] ${message}`);
-};
-
-// **ВИСНОВКИ (Функції як типи)**
-/*
-1. Функція у змінній отримує тип автоматично через Type Inference.
-2. type дозволяє описати сигнатуру функції і повторно використовувати її.
-3. Типові alias для функцій: Formatter, Predicate, Transform, Handler.
-4. void як тип функції описує колбеки і обробники що не повертають результат.
-5. Функції-типи у полях обʼєктів — стандарт для конфігів і обробників подій.
-*/
-
-// **1. Callback (колбек)**
+// ===================================================================
+// **Оператор keyof**
+// ===================================================================
 
 /*
-Синтаксис: (callback: (param: type) => returnType) => void
-Колбек описується як тип параметра — так само як number або string.
+keyof — оператор що повертає union з усіх ключів типу.
+Синтаксис: keyof TypeName
+Результат: Literal Type union з імен усіх полів.
 */
 
-type onError = (lang: 'ua' | 'en') => void;
+type UserStatus = 'active' | 'inactive' | 'banned';
 
-const processOrder = (
-  order: Order,
-  location: 'Ukraine' | 'Others',
-  onError: onError
-) => {
-  // Callback
-  if (!order.id) {
-    if (location === 'Ukraine') {
-      onError('ua');
-    } else {
-      onError('en');
-    }
-    return;
-  }
-  order.status = 'processing';
+type Guest = {
+  id: number;
+  name: string;
+  status: UserStatus;
 };
 
-const callbacks: onError = (lang: 'ua' | 'en') => {
-  if (lang === 'ua') {
-    console.log('Помилка: не знайшов це замовлення');
-  } else {
-    console.log('Error: order not found');
-  }
-};
+type GuestKeys = keyof Guest; // id,name,status
 
-processOrder(order, 'Ukraine', callbacks);
+const guestKeys: GuestKeys = 'name';
 
-// ✅ Колбек що повертає значення
-const findUser = (
-  users: User[],
-  predicate: (user: User) => boolean
-): User | undefined => {
-  return users.find(predicate);
-};
-
-const users: User[] = [
-  { id: 1, name: 'Ivan', role: 'admin' },
-  { id: 2, name: 'Olena', role: 'editor' },
-];
-
-findUser(users, (u) => u.role === 'admin'); // ✅ { id: 1, name: "Ivan", role: "admin" }
-// findUser(users, (u) => u.age > 18);       // ❌ ПОМИЛКА: age не існує у User
-
-// **2. Колбеки з кількома параметрами**
+// **2. Простий об'єкт**
 
 /*
-Колбек може приймати кілька параметрів — типізуємо кожен окремо.
-Типова ситуація: index, key, додатковий контекст.
+Найпростіший випадок — отримати значення поля об'єкта за ключем.
+Без keyof TypeScript не знає що key — це реальний ключ об'єкта.
 */
 
-// ✅ Колбек з двома параметрами: елемент + індекс
-const renderOrders = (
-  orders: Order[],
-  render: (order: Order, index: number) => string
-): string[] => {
-  return orders.map(render);
+const user23: Guest = { id: 1, name: 'Ivan', status: 'active' };
+
+type UserKey = keyof User; // "id" | "name
+
+const getValueUnsafe = (obj: User, key: string) => {
+  return obj[key as keyof User]; // доводиться кастувати вручну
 };
 
-renderOrders(
-  [{ id: 1, status: 'pending', total: 3000 }],
-  (order, index) => `${index + 1}. #${order.id} — ${order.total} грн`
-); // ✅
+// console.log(getValueUnsafe(user23, 'names'));
 
-// ✅ Колбек з трьома параметрами: поточний, попередній, результат
-const buildOrderSummary = (
-  orders: Order[],
-  reducer: (acc: number, order: Order, index: number) => number,
-  initial: number
-): number => {
-  return orders.reduce(reducer, initial);
+const getValue = (obj: Guest, key: GuestKeys) => {
+  return obj[key];
 };
 
-buildOrderSummary(
-  [
-    { id: 1, status: 'shipped', total: 2000 },
-    { id: 2, status: 'pending', total: 3000 },
-  ],
-  (acc, order, index) => {
-    console.log(`[${index}] acc: ${acc}`);
-    return acc + order.total;
-  },
-  0
-); // ✅ 5000
+// console.log(getValue(user23, 'name'));
 
-// ✅ Колбек з параметром-об'єктом
-const onOrderEvent = (
-  event: 'created' | 'updated' | 'cancelled',
-  handler: (event: 'created' | 'updated' | 'cancelled', order: Order) => void
-): void => {
-  const mockOrder: Order = { id: 99, status: 'pending', total: 1000 };
-  handler(event, mockOrder);
-};
+// **ВИСНОВКИ (Оператор keyof)**
+/*
+1. keyof повертає union з усіх ключів типу: keyof User = "id" | "name" | "email" | "role".
+2. Якщо тип змінюється — keyof оновлюється автоматично.
+3. keyof у параметрі функції — TypeScript перевіряє що ключ реально існує у типі.
+*/
 
-onOrderEvent('created', (event, order) => {
-  console.log(`Event: ${event}, Order: #${order.id}`);
-}); // ✅
-
-// **3. Колбеки як типи**
+// ===================================================================
+// **Оператор typeof**
+// ===================================================================
 
 /*
-Якщо один і той самий тип колбека використовується в кількох місцях —
-виносимо його у type alias.
+typeof у TypeScript — оператор що витягує тип з існуючої змінної або значення.
+Не плутати з typeof у JavaScript (перевірка типу в рантаймі).
+TypeScript typeof працює тільки на рівні типів — у позиції типу.
 */
 
-type OrderCallback = (order: Order) => void;
-// type OrderPredicate = (order: Order) => boolean;
-type OrderReducer = (acc: number, order: Order) => number;
-type UserCallback = (user: User) => void;
+// **1. Оператор typeof**
 
-// ✅ Повторне використання alias
-const onSuccess: OrderCallback = (order) =>
-  console.log(`✅ #${order.id} оброблено`);
-const onCancel: OrderCallback = (order) =>
-  console.log(`❌ #${order.id} скасовано`);
-
-// const isExpensive: OrderPredicate = (order) => order.total > 10000;
-const isPending: OrderPredicate = (order) => order.status === 'pending';
-
-const sumTotal: OrderReducer = (acc, order) => acc + order.total;
-
-// ✅ Функції що приймають alias замість inline-типу
-const filterOrders = (orders: Order[], predicate: OrderPredicate): Order[] => {
-  return orders.filter(predicate);
-};
-
-const reduceOrders = (
-  orders: Order[],
-  reducer: OrderReducer,
-  initial: number
-): number => {
-  return orders.reduce(reducer, initial);
-};
-
-const orders: Order[] = [
-  { id: 1, status: 'pending', total: 3000 },
-  { id: 2, status: 'shipped', total: 12000 },
-];
-
-filterOrders(orders, isPending); // ✅ [{ id: 1, ... }]
-filterOrders(orders, isExpensive); // ✅ [{ id: 2, ... }]
-reduceOrders(orders, sumTotal, 0); // ✅ 15000
-
-// ✅ Об'єкт з колбеками як alias
-type OrderEventHandlers = {
-  onSuccess: OrderCallback;
-  onError: (message: string) => void;
-  shouldProcess: OrderPredicate;
-};
-
-const handlers: OrderEventHandlers = {
-  onSuccess,
-  onError: (message) => console.error(`Error: ${message}`),
-  shouldProcess: (order) => order.status === 'pending' && order.total > 0,
-};
-
-handlers.onSuccess(orders[0]); // ✅
-handlers.shouldProcess(orders[1]); // ✅ false
-
-// **ВИСНОВКИ (Колбеки)**
 /*
-1. Колбек — функція-аргумент, типізується прямо у сигнатурі параметра.
-2. Синтаксис: callback: (param: type) => returnType
-3. TypeScript перевіряє типи параметрів колбека при передачі.
-4. Колбек може приймати кілька параметрів — типізуємо кожен окремо.
-5. Якщо тип колбека повторюється — виносимо у type alias.
-6. Типові alias: Callback, Predicate, Reducer, Handler.
+Синтаксис: typeof variableName
+Результат: тип змінної, виведений TypeScript.
+Використовується коли тип вже описаний через значення — не треба дублювати.
 */
+
+// ✅ Базовий приклад — витягуємо тип з об'єкта-конфігурації
+const defaultConfig = {
+  host: 'localhost',
+  port: '3000',
+  debug: false,
+  timeout: 5000,
+};
+
+type Config2 = typeof defaultConfig;
+// { host: string; port: string; debug: boolean; timeout: number }
+
+// ✅ Тепер Config можна використовувати як тип
+const prodConfig: Config2 = {
+  host: 'api.example.com',
+  port: '443',
+  debug: false,
+  timeout: 10000,
+};
+
+// **2. Типізація від змінної**
+
+/*
+Якщо об'єкт вже існує — typeof дозволяє не дублювати його структуру у type.
+Зміна об'єкта автоматично оновлює тип.
+*/
+
+// **ВИСНОВКИ (Оператор typeof)**
+/*
+1. typeof у TypeScript витягує тип з існуючої змінної — не дублюємо структуру вручну.
+2. Зміна об'єкта автоматично оновлює виведений тип.
+3. keyof typeof obj — union ключів об'єкта без явного type alias.
+4. as const + typeof — точні Literal Types замість широких string/number.
+5. typeof arr[number] — тип елемента масиву.
+8. typeof не плутати з JS typeof — TypeScript typeof працює тільки на рівні типів.
+*/
+
+// **1. Enum vs union-літерали**
