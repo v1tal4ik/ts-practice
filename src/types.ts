@@ -30,8 +30,15 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
-export interface Order {
+export type Order = {
   id: number;
-  status: OrderStatus;
+  status: string;
   total: number;
-}
+  customer?: {
+    name: string;
+    contacts?: {
+      email: string;
+      phone?: string;
+    };
+  };
+};
