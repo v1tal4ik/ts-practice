@@ -34,11 +34,4 @@ export type Order = {
   id: number;
   status: string;
   total: number;
-  customer?: {
-    name: string;
-    contacts?: {
-      email: string;
-      phone?: string;
-    };
-  };
 };

@@ -1,482 +1,498 @@
-// ===================================================================
-// **Type narrowing (звуження типів)**
-// ===================================================================
-
-import type { Order, User } from './types';
+import type { User, Order } from './types';
+// **1. Що таке any**
 
 /*
-Type narrowing — процес звуження широкого типу до конкретнішого у певній гілці коду.
-TypeScript аналізує умови і автоматично уточнює тип всередині блоку.
-Без narrowing TypeScript не дозволяє викликати методи специфічні для одного з типів union.
+any сумісний з будь-яким типом у обох напрямках:
+- any можна присвоїти будь-якому типу
+- будь-який тип можна присвоїти any
+TypeScript не перевіряє звернення до полів, виклики методів, передачу в функції.
 */
 
-// **1. Що таке Type narrowing**
+let value: any = 42;
+
+// ✅ any приймає будь-яке значення
+value = 'stigfngn';
+value = true;
+value = { id: 2 };
+value = null;
+
+// ✅ any — TypeScript не перевіряє операції
+let data: any = 45;
+// data.toFixed(2);
+// data.nonExisten();
+// data[0][1][2];
+
+// ===================================================================
+// **Чому any небезпечний?**
+// ===================================================================
 
 /*
-Коли змінна має union тип — TypeScript не знає який саме тип зараз.
-Після перевірки умовою TypeScript звужує тип до конкретного — це і є narrowing.
-Кожна гілка if/else отримує свій звужений тип.
+any знімає всі гарантії TypeScript — помилки не виявляються під час компіляції.
+Проблема не в самій змінній any, а в тому що вона "заражає" типізований код навколо.
 */
 
-const formatId = (id?: number | string | null): string => {
-  if (!id) return 'Id not recevied';
+// **1. any "заражає" типізований код**
 
-  if (typeof id === 'string') {
-    // ts розуміє що це рядок
-    return id.toUpperCase();
+/*
+Якщо any потрапляє у типізовану функцію або об'єкт — TypeScript втрачає інформацію про тип.
+Помилки стають непомітними і проявляються тільки у рантаймі.
+*/
+
+const printName = (user: any): void => {
+  console.log(user.name.toUpperCase());
+};
+
+// printName({
+//   id: 1,
+//   name: 'Ivan',
+//   role: 'admin',
+// });
+
+// printName({
+//   id: 1,
+// });
+// printName(null);
+
+// ❌ any у масиві — TypeScript не знає тип елементів
+const processItems = (items: any[]): number[] => {
+  return items.map((item) => item.price * item.qty); // TypeScript мовчить
+};
+
+// console.log(processItems([{ price: 100, qty: 2 }])); // ✅ [200]
+// console.log(processItems([{ price: 100 }])); // ❌ NaN — qty відсутній, TypeScript не попередив
+// processItems([null]); // ❌ RuntimeError
+
+// ===================================================================
+// **Коли використовують any?**
+// ===================================================================
+
+/*
+any — крайній захід, не стандартний інструмент.
+Є кілька легітимних сценаріїв де any виправданий — але завжди тимчасово або локально.
+*/
+
+// **1. Легітимні сценарії**
+
+/*
+Три основні випадки де any прийнятний:
+1. Міграція JS → TS: тимчасово, поки не додані типи
+2. Сторонні бібліотеки без типів: коли @types/* недоступний
+3. Прототипування: швидка перевірка ідеї без повної типізації
+*/
+
+// ✅ Сценарій 1: міграція — тимчасовий any поки не написані типи
+// Файл перенесено з JS, типи додаються поступово
+const legacyCalculate = (a: any, b: any): any => {
+  return a + b; // TODO: замінити any на number після міграції
+};
+
+// ✅ Сценарій 2: стороння бібліотека без типів
+// declare const thirdPartyLib: any; // бібліотека без @types/*
+// const result = thirdPartyLib.doSomething(); // any — немає іншого варіанту
+
+// ✅ Сценарій 3: прототипування — швидка перевірка логіки
+const mockApiResponse: any = {
+  data: [{ id: 1, name: 'Test' }],
+  meta: { total: 1 },
+};
+// Потім замінити на конкретний тип після уточнення структури API
+
+// **2. Альтернативи any**
+
+/*
+Перед тим як використати any — розглянути альтернативи:
+- unknown: безпечна альтернатива, вимагає перевірки перед використанням
+- union типи: якщо відомий набір можливих типів
+- Type Guards: для перевірки структури у рантаймі
+*/
+
+// ❌ any — TypeScript не перевіряє
+const processAny = (value: any): string => {
+  return value.toString(); // TypeScript мовчить — може впасти
+};
+
+// ✅ unknown — безпечна альтернатива
+const processUnknown = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return value.toString();
+  return 'невідомий тип'; // TypeScript вимагає обробити всі випадки
+};
+
+processUnknown('hello'); // ✅ "hello"
+processUnknown(42); // ✅ "42"
+processUnknown([]); // ✅ "невідомий тип"
+
+// **ВИСНОВКИ (Тип any)**
+/*
+1. any вимикає перевірку TypeScript — змінна поводиться як у JavaScript.
+2. any сумісний з будь-яким типом у обох напрямках — присвоюється і приймається будь-де.
+3. TypeScript не перевіряє операції над any — помилки проявляються тільки у рантаймі.
+4. any "заражає" код навколо: параметри, масиви, результати функцій стають any.
+5. Легітимні сценарії: міграція JS→TS, бібліотеки без типів, прототипування — завжди тимчасово.
+6. Перед any — розглянути unknown, union типи або Type Guards.
+7. Правило: якщо можна уникнути any — уникати.
+*/
+
+// ===================================================================
+// **Тип unknown**
+// ===================================================================
+
+/*
+unknown — безпечна альтернатива any.
+Як і any, приймає будь-яке значення.
+На відміну від any — TypeScript забороняє операції над unknown без попередньої перевірки типу.
+*/
+
+// **1. Як працювати з unknown?**
+
+/*
+unknown не дозволяє звертатись до полів, викликати методи або передавати у типізовані функції
+без попередньої перевірки.
+Щоб використати значення — спочатку звузити тип через typeof, instanceof або Type Guard.
+*/
+
+let input: unknown = 'hello';
+
+input = 34;
+input = { id: 1 };
+input = null;
+
+// input.toLowerCase();
+// console.log(input.id);
+// const n: number = input;
+
+// ✅ Звуження через typeof — тоді операції дозволені
+
+const formatInput = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return value.toString();
+  return 'невідомий тип'; // TypeScript вимагає обробити всі випадки
+};
+
+formatInput('hello'); // ✅ "HELLO"
+formatInput(3.14); // ✅ "3.14"
+formatInput(true); // ✅ "невідомий тип"
+formatInput(null); // ✅ "невідомий тип"
+
+// ✅ Звуження через instanceof
+const handleError = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message; // ✅ TypeScript знає: тут error — Error
   }
-
-  if (typeof id === 'number') {
-    return id.toFixed(2);
-  }
-  return '';
+  return 'невідома помилка';
 };
 
-// console.log(formatId('fjvnfnvjf'));
-// console.log(formatId(100));
-// console.log(formatId());
-
-const getOrderId = (order: Order | null): string => {
-  if (!order) return '';
-
-  if (typeof order.id === 'string') return order.id.toLowerCase();
-
-  if (typeof order.id === 'number') return order.id.toFixed();
-
-  return '';
-};
-
-const res = getOrderId({ id: 100, status: 'pending', total: 1000 });
-
-// console.log(res);
-
-/*
-Як TypeScript виконує narrowing:
-1. Бачить union тип: Order | null
-2. Зустрічає умову: if (!order)
-3. У гілці true — звужує до null/undefined
-4. Після early return — звужує до Order
-5. Після блоку — тип знову Order | null
-*/
-
-// **ВИСНОВКИ (Type narrowing)**
-/*
-1. Type narrowing — звуження union типу до конкретного у певній гілці коду.
-2. TypeScript автоматично уточнює тип після перевірки умовою.
-3. Без narrowing TypeScript забороняє виклик методів специфічних для одного типу.
-4. typeof — narrowing для примітивів: string, number, boolean.
-5. Перевірка на null/undefined — звужує nullable типи.
-6. Early return — зручний патерн: звужуємо небажані випадки на початку.
-7. Кожна гілка if/else отримує свій звужений тип незалежно.
-8. Після блоку умови — тип повертається до вихідного union.
-*/
+handleError(new Error('щось пішло не так')); // ✅ "щось пішло не так"
+handleError('рядок помилки'); // ✅ "невідома помилка
 
 // ===================================================================
-// **Оператор typeof (звуження типів)**
+// **Чим unknown відрізняється від any?**
 // ===================================================================
 
 /*
-typeof у контексті narrowing — перевірка типу змінної у рантаймі.
-Не плутати з typeof на рівні типів (витягування типу зі змінної).
-Тут typeof — це JS-оператор що повертає рядок: "string", "number", "boolean", "undefined", "object", "function".
+Головна різниця — напрямок сумісності і вимога перевірки.
+any: TypeScript довіряє розробнику — перевірок немає.
+unknown: TypeScript вимагає перевірки — операції заборонені без звуження.
 */
 
-// ❌ typeof не розрізняє null від object
-
-const processData = (data: Order | null): string => {
-  // неправильно
-  // if (typeof data === 'object') {
-  //   return `Order #${data.id}`;
-  // }
-
-  if (!data || !data.id || data.id === null) return 'not found';
-
-  return `Order #${data.id}`;
-};
-
-// console.log(processData({ id: 100, status: 'pending', total: 1000 }));
-// console.log(processData({}));
-// console.log(processData({ id: 'kfjnvfk', status: 'pending', total: 1000 }));
-
+// **ВИСНОВКИ (Тип unknown)**
 /*
-Що typeof повертає:
-typeof "str"       → "string"
-typeof 42          → "number"
-typeof true        → "boolean"
-typeof undefined   → "undefined"
-typeof () => {}    → "function"
-typeof null        → "object"  ← баг JS, не використовувати для перевірки null
-typeof {}          → "object"  ← не розрізняє об'єкти від null
-typeof []          → "object"  ← не розрізняє масиви від об'єктів
-*/
-
-// **ВИСНОВКИ (Оператор typeof — звуження типів)**
-/*
-1. typeof у narrowing — JS-оператор що повертає рядок з назвою типу.
-2. Працює для примітивів: string, number, boolean, undefined, function.
-3. typeof null === "object" — баг JS, для null перевіряти явно: value === null.
-4. typeof не розрізняє масиви від об'єктів — обидва повертають "object".
-5. Після typeof перевірки TypeScript автоматично звужує тип у гілці.
-6. Для об'єктів і класів — використовувати instanceof або in (наступні теми).
+1. unknown приймає будь-яке значення — як any.
+2. TypeScript забороняє операції над unknown без попередньої перевірки типу.
+3. Щоб використати unknown — звузити через typeof, instanceof або Type Guard.
+4. any можна присвоїти типізованій змінній — unknown не можна без перевірки.
+5. any дозволяє будь-які операції без перевірки — unknown вимагає звуження.
+6. unknown у catch — змушує явно перевіряти тип помилки (з strict або useUnknownInCatchVariables).
+7. Правило вибору: unknown — коли тип невідомий але потрібна безпека. any — крайній захід.
 */
 
 // ===================================================================
-// **Оператор in**
+// **Type assertions (as)**
 // ===================================================================
 
 /*
-in — перевірка наявності поля в об'єкті у рантаймі.
-Синтаксис: "fieldName" in object
-Використовується для narrowing коли типи розрізняються за наявністю поля.
+Type assertion — явне вказування TypeScript якого типу є значення.
+Синтаксис: value as Type
+Не перетворює значення у рантаймі — тільки повідомляє TypeScript про тип.
 */
 
-// **1. Приклад: користувач або адміністратор**
+const userName = document.getElementById('username') as HTMLInputElement;
+// console.log(userName.value);
 
-type Admin = {
+const raw: unknown = 'hEllo';
+
+const str = raw as string;
+// console.log(str.toLowerCase());
+
+// ===================================================================
+// **Навіщо потрібні assertions?**
+// ===================================================================
+
+/*
+Assertions потрібні коли розробник знає тип точніше ніж TypeScript може вивести.
+Типові сценарії: DOM API, дані з API, звуження з union до конкретного типу.
+*/
+
+// **1. DOM API**
+
+/*
+DOM методи повертають широкі типи: getElementById → HTMLElement | null.
+Розробник знає який саме елемент — assertion звужує до конкретного типу.
+*/
+
+// ✅ Без assertion — TypeScript бачить HTMLElement | null
+const el = document.getElementById('price');
+// el.value; // ❌ ПОМИЛКА: HTMLElement не має value
+
+// ✅ З assertion — TypeScript знає конкретний тип
+const priceInput = document.getElementById('price') as HTMLInputElement | null;
+if (priceInput) {
+  priceInput.value; // ✅ HTMLInputElement має value
+}
+
+// **2. Звуження union до конкретного типу**
+
+/*
+Коли TypeScript виводить широкий union, але розробник знає точний тип у цьому місці.
+*/
+
+type PendingOrder = {
   id: number;
-  name: string;
-  permissions: string[];
+  status: 'pending';
+  total: number;
 };
 
-type RegularUser = {
+type ShippedOrder = {
   id: number;
-  name: string;
-  subscriptionPlan: 'free' | 'pro' | 'enterprice';
+  status: 'shipped';
+  trackingCode: string;
+  total: number;
 };
 
-const describeAccount = (account: Admin | RegularUser): string => {
-  if ('permissions' in account) {
-    // ✅ TypeScript знає: тут account — Admin
-    return `Адмін ${account.name}, прав: ${account.permissions.length}`;
-  }
-  // ✅ TypeScript знає: тут account — RegularUser
-  return `Користувач ${account.name}, план: ${account.subscriptionPlan}`;
+type AnyOrder = PendingOrder | ShippedOrder;
+
+const getTracking = (order: AnyOrder): string => {
+  // TypeScript не знає що тут order — ShippedOrder
+  // ✅ assertion — розробник знає точний тип у цьому контексті
+
+  const shipped = order as ShippedOrder;
+  return shipped.trackingCode;
 };
 
 // console.log(
-//   describeAccount({
-//     id: 101,
-//     name: 'Ivan',
-//     permissions: ['edit', 'delete', 'view'],
-//   })
+//   getTracking({ id: 1, status: 'shipped', trackingCode: '123x', total: 500 })
 // );
-// console.log(
-//   describeAccount({
-//     id: 102,
-//     name: 'Vasyl',
-//     subscriptionPlan: 'free',
-//   })
-// );
-
-// ✅ Послідовне звуження через in
-
-type Card = {
-  id: number;
-  cardNumber: string;
-  expiryDate: string;
-};
-
-type BankTransfer = {
-  id: number;
-  iban: string;
-  bankName: string;
-};
-
-type CryptoWallet = {
-  id: number;
-  walletAddress: string;
-  currency: 'BTC' | 'ETH' | 'USDT';
-};
-
-type PaymentMethod = Card | BankTransfer | CryptoWallet;
-
-const describePayment = (method: PaymentMethod): string => {
-  if ('cardNumber' in method) {
-    // ✅ TypeScript знає: тут method — Card
-    return `Картка: **** ${method.cardNumber.slice(-4)}, до ${method.expiryDate}`;
-  }
-
-  if ('iban' in method) {
-    // ✅ TypeScript знає: тут method — BankTransfer
-    return `Переказ: ${method.bankName}, IBAN: ${method.iban}`;
-  }
-  // ✅ TypeScript знає: тут method — CryptoWallet
-  return `Крипто: ${method.currency}, гаманець: ${method.walletAddress}`;
-};
-
-// console.log(
-//   describePayment({
-//     id: 1,
-//     cardNumber: '4111111111111111',
-//     expiryDate: '12/26',
-//   })
-// );
-// console.log(
-//   describePayment({ id: 2, iban: 'UA123456789', bankName: 'ПриватБанк' })
-// );
-// console.log(
-//   describePayment({ id: 3, walletAddress: '0xABC123', currency: 'ETH' })
-// );
-
-// **ВИСНОВКИ (Оператор in)**
-/*
-1. in перевіряє наявність поля в об'єкті: "field" in object.
-2. Використовується для narrowing коли типи розрізняються за унікальними полями.
-3. Після "field" in object TypeScript звужує union до типів де це поле існує.
-4. Для union з трьох типів — послідовні перевірки, TypeScript звужує залишок автоматично.
-5. Поле для перевірки має бути унікальним для типу — інакше narrowing не спрацює точно.
-6. in не перевіряє значення поля — тільки його наявність.
-*/
 
 // ===================================================================
-// **Оператор instanceof**
+// **Небезпека неправильних assertions**
 // ===================================================================
 
 /*
-instanceof — перевірка чи є об'єкт екземпляром певного класу.
-Синтаксис: object instanceof ClassName
-Використовується для narrowing коли типи — це класи, а не plain objects.
+Assertion — обіцянка TypeScript що розробник знає тип.
+TypeScript довіряє цій обіцянці і не перевіряє.
+Якщо assertion неправильний — RuntimeError без попередження від TypeScript.
 */
 
-class ApiError {
-  constructor(
-    public statusCode: number,
-    public message: string
-  ) {}
-}
+// const getTracking = (order: AnyOrder): string => {
+//   // TypeScript не знає що тут order — ShippedOrder
+//   // ✅ assertion — розробник знає точний тип у цьому контексті
 
-class ValidationError {
-  constructor(
-    public field: string,
-    public message: string
-  ) {}
-}
+//   const shipped = order as ShippedOrder;
+//   return shipped.trackingCode;
+// };
 
-class NetworkError {
-  constructor(
-    public message: string,
-    public retryAfter: number
-  ) {}
-}
+// const order = { id: 1, status: 'shipped', total: 500 } as ShippedOrder;
 
-type Error = ApiError | ValidationError | NetworkError;
+// console.log(getTracking(order));
 
-// ✅ instanceof narrowing — розрізняємо типи помилок
-
-const handleError = (error: Error): string => {
-  if (error instanceof ApiError) {
-    // ✅ TypeScript знає: тут error — ApiError
-    return `API помилка ${error.statusCode}: ${error.message}`;
-  }
-
-  if (error instanceof ValidationError) {
-    // ✅ TypeScript знає: тут error — ValidationError
-    return `Поле "${error.field}": ${error.message}`;
-  }
-
-  // ✅ TypeScript знає: тут error — NetworkError
-  return `Мережева помилка: ${error.message}, повтор через ${error.retryAfter}с`;
-};
-
-const apiErrorInstance = new ApiError(404, 'Not Found');
-const validatorErrorInstance = new ValidationError('email', 'невірний формат');
-const networkErrorInstance = new NetworkError('timeout', 5);
-
-// console.log(handleError(networkErrorInstance));
-
-// **ВИСНОВКИ (Оператор instanceof)**
+// **ВИСНОВКИ (Type assertions)**
 /*
-1. instanceof перевіряє чи є об'єкт екземпляром класу: object instanceof ClassName.
-2. Працює тільки з класами — не з type або interface.
-3. Після instanceof TypeScript звужує union до конкретного класу.
-4. Для union з кількох класів — послідовні перевірки, залишок звужується автоматично.
-5. Типовий патерн — instanceof у catch блоці для розрізнення типів помилок.
-6. Для plain objects (type/interface) — використовувати in або type guards.
-*/
+1. Type assertion: value as Type — повідомляє TypeScript про тип без перетворення у рантаймі.
+2. as — єдиний актуальний синтаксис, <Type> застарілий і не працює у .tsx.
+3. Assertions потрібні коли розробник знає тип точніше ніж TypeScript може вивести.
+4. Типові сценарії: DOM API, JSON відомої структури, звуження union.
+5. Assertion — обіцянка TypeScript, яку він не перевіряє — помилковий as дає хибну впевненість.
+6. Правило: as — для звуження відомого типу. Type Guard — для перевірки невідомого. */
 
 // ===================================================================
-// **Перевірка на null та undefined**
+// **Приведення типів у DOM**
 // ===================================================================
 
 /*
-null і undefined — найчастіші причини RuntimeError.
-TypeScript з strictNullChecks змушує явно обробляти ці випадки.
-Три інструменти: if-перевірка, ?. (optional chaining), ?? (nullish coalescing).
+DOM API повертає широкі типи: querySelector → Element | null, getElementById → HTMLElement | null.
+TypeScript не знає який саме елемент у розмітці — розробник знає.
+Два інструменти: as для звуження типу, перевірка на null перед використанням.
 */
 
-// **0. strictNullChecks — де і як конфігурувати**
+// **1. Використання type assertion**
 
 /*
-strictNullChecks вмикається у tsconfig.json.
-Без нього null і undefined сумісні з будь-яким типом — TypeScript не попереджає.
-З ним — null і undefined є окремими типами, треба явно обробляти.
+DOM методи повертають базові типи — HTMLElement, Element.
+Конкретні властивості (value, checked, src) є тільки у підтипах.
+as звужує до конкретного типу елемента.
 */
 
-// tsconfig.json — два способи увімкнути:
+// ❌ Без assertion — TypeScript бачить HTMLElement
+const input2 = document.getElementById('email');
+// input.value; // ❌ ПОМИЛКА: Property 'value' does not exist on type 'HTMLElement'
 
-// Спосіб 1: через strict (рекомендовано)
-// strict: true вмикає групу прапорів одразу:
-// strictNullChecks, strictFunctionTypes, strictBindCallApply,
-// strictPropertyInitialization, noImplicitAny, noImplicitThis
+// ✅ as HTMLInputElement — TypeScript знає конкретний тип
+const emailInput = document.getElementById('email') as HTMLInputElement | null;
+
+emailInput?.value; // ✅
+emailInput?.disabled; // ✅
+
+// ✅ querySelector — повертає Element | null, звужуємо до конкретного
+const form = document.querySelector('.order-form') as HTMLFormElement | null;
+form?.submit(); // ✅ HTMLFormElement має метод submit
+
+const checkbox = document.querySelector('#agree') as HTMLInputElement | null;
+checkbox?.checked; // ✅ HTMLInputElement має checked
+
+// ✅ Типові пари: метод → assertion
+// getElementById      → as HTMLInputElement, as HTMLButtonElement, as HTMLSelectElement
+// querySelector       → as HTMLFormElement, as HTMLImageElement, as HTMLAnchorElement
+
+// ===================================================================
+// **Перевірка на null**
+// ===================================================================
+
 /*
-{
-  "compilerOptions": {
-    "strict": true
-  }
+getElementById і querySelector повертають null якщо елемент не знайдено.
+as не прибирає null — TypeScript і так дозволяє звернення після as, але рантайм впаде.
+Перед використанням DOM елемента — завжди перевіряти на null.
+*/
+
+// **1. Проблема null у DOM**
+
+/*
+as HTMLInputElement не захищає від null — assertion тільки змінює тип.
+Якщо елемент відсутній у розмітці — рантайм впаде незалежно від assertion.
+*/
+
+// ❌ as без перевірки на null — небезпечно
+const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+// btn.click(); // ❌ RuntimeError якщо елемент відсутній у розмітці
+
+// ✅ Перевірка через if перед використанням
+const submitBtn = document.getElementById(
+  'submit-btn'
+) as HTMLButtonElement | null;
+
+if (submitBtn) {
+  submitBtn.click(); // ✅ TypeScript знає: тут submitBtn — HTMLButtonElement
+  submitBtn.disabled = true;
 }
-*/
 
-// Спосіб 2: явно тільки strictNullChecks
+// ✅ Альтернатива — optional chaining
+const titleEl = document.getElementById('page-title') as HTMLElement | null;
+titleEl?.textContent; // ✅ undefined якщо null — без RuntimeError
+
+// **2. Патерн: assertion + null check разом**
+
 /*
-{
-  "compilerOptions": {
-    "strictNullChecks": true
-  }
-}
+Стандартний патерн роботи з DOM:
+1. Отримати елемент
+2. Звузити тип через as
+3. Перевірити на null перед використанням
 */
 
-// ❌ Без strictNullChecks — TypeScript не бачить проблеми
-// const user: User = null;    // ✅ TypeScript мовчить — небезпечно
-// const name: string = null;  // ✅ TypeScript мовчить — небезпечно
+const getFormValues = (): {
+  email: string;
+  password: string;
+  isAdmin: boolean;
+} | null => {
+  const emailEl = document.getElementById('email') as HTMLInputElement | null;
+  const passwordEl = document.getElementById(
+    'password'
+  ) as HTMLInputElement | null;
+  const isAdminEl = document.getElementById(
+    'isAdmin'
+  ) as HTMLInputElement | null;
 
-// ✅ З strictNullChecks — TypeScript вимагає явної обробки
-// const user: User = null;    // ❌ ПОМИЛКА: null не є User
-// const user: User | null = null; // ✅ явно дозволяємо null
+  if (!emailEl || !passwordEl || !isAdminEl) return null;
 
-// **1. Перевірка через if**
-
-type UserProfile = {
-  id: number;
-  name: string;
-  address?: {
-    city: string;
-    street: string;
+  return {
+    email: emailEl.value,
+    password: passwordEl.value,
+    isAdmin: isAdminEl.checked,
   };
 };
 
-// ✅ Перевірка на null
-const getOrderTotal = (order: Order | null): number => {
-  if (order === null) return 0;
-  return order.total; // ✅ тут order — Order
-};
+const result = getFormValues();
+// console.log(result);
 
-// ✅ Перевірка на undefined — опціональне поле
-const getUserCity = (user: UserProfile): string => {
-  if (user.address === undefined) return 'Місто не вказано';
-  return user.address.city; // ✅ тут address — { city, street }
-};
-// ✅ Перевірка через truthy — скорочений запис
-const formatUserName = (user: User | null | undefined): string => {
-  if (!user) return 'Гість'; // звужує null і undefined одночасно
-  return user.name; // ✅ тут user — User
-};
-
-// / **3. Оператор об'єднання з null ??**
-
+// **ВИСНОВКИ (Приведення типів у DOM)**
 /*
-?? — повертає праве значення якщо ліве є null або undefined.
-Відрізняється від || : || спрацьовує на будь-яке falsy (0, "", false).
-?? спрацьовує тільки на null і undefined.
-*/
-
-// ✅ ?? vs || — різниця
-const discount = 0;
-// console.log(discount || 10); // 10 — бо 0 є falsy для ||
-// console.log(discount ?? 10); // 0  — бо 0 не є null/undefined для ??
-
-const name = '';
-// console.log(name || 'Гість'); // "Гість" — бо "" є falsy
-// console.log(name ?? 'Гість'); // ""      — бо "" не є null/undefined
-
-// ✅ ?? для значень за замовчуванням
-const getPageSize = (size: number | null | undefined): number => size ?? 10;
-
-getPageSize(20); // ✅ 20
-getPageSize(0); // ✅ 0  — не замінюється на 10
-getPageSize(null); // ✅ 10
-getPageSize(undefined); // ✅ 10
-
-// ✅ ?. і ?? разом — безпечний доступ з fallback
-const getCustomerEmail = (order: Order): string => {
-  return order.customer?.contacts?.email ?? 'email не вказано';
-};
-
-const order: Order = { id: 1, status: 'pending', total: 5000 };
-
-// console.log(getCustomerEmail(order)); // ✅ "email не вказано"
-
-const orderWithCustomer: Order = {
-  id: 2,
-  status: 'shipped',
-  total: 3000,
-  customer: { name: 'Ivan', contacts: { email: 'ivan@example.com' } },
-};
-console.log(getCustomerEmail(orderWithCustomer)); // ✅ "ivan@example.com"
-
-// **ВИСНОВКИ (Перевірка на null та undefined)**
-/*
-1. strictNullChecks змушує явно обробляти null і undefined.
-2. if-перевірка — звужує nullable тип, TypeScript знає точний тип після перевірки.
-3. !value — звужує null і undefined одночасно (truthy перевірка).
-4. ?. — безпечний доступ: повертає undefined замість RuntimeError.
-5. ?. працює для полів, методів і індексів: obj?.field, obj?.method(), arr?.[i].
-6. ?? — повертає правий операнд тільки якщо лівий є null або undefined.
-7. ?? ≠ || : оператор || спрацьовує на будь-яке falsy (0, "", false).
-8. ?. і ?? разом — стандартний патерн для безпечного доступу з fallback значенням.
+1. DOM методи повертають широкі типи — HTMLElement, Element, або null.
+2. as звужує до конкретного підтипу: HTMLInputElement, HTMLFormElement тощо.
+3. Конкретні властивості (value, checked, src) доступні тільки після звуження.
+4. as не захищає від null — assertion змінює тип, але не значення.
+5. Стандартний патерн: as HTMLInputElement | null → if перевірка → використання.
+6. ?. — альтернатива if: безпечний доступ без явної перевірки.
+7. Якщо кілька елементів — перевіряти всі одразу: if (!a || !b) return null.
 */
 
 // ===================================================================
-// **Власні Type Guards**
+// **Коли assertions небезпечні**
 // ===================================================================
 
 /*
-Type Guard — функція що перевіряє тип у рантаймі і повідомляє TypeScript про результат.
-Синтаксис повернення: value is TypeName
-Після виклику TypeScript звужує тип у гілці де guard повернув true.
+Assertion небезпечний коли реальне значення не відповідає заявленому типу.
+TypeScript не перевіряє відповідність — помилка проявляється тільки у рантаймі.
+Три головні небезпечні патерни: unknown без перевірки, розширення типу, as any.
 */
 
-// **1. Синтаксис**
+// **1. unknown без перевірки**
 
 /*
-Звичайна функція повертає boolean — TypeScript не знає що саме перевірялось.
-Type Guard повертає value is Type — TypeScript звужує тип після перевірки.
+Найчастіша помилка — assertion на unknown замість Type Guard.
+TypeScript мовчить, але структура значення не гарантована.
 */
 
-// ❌ Звичайна boolean функція — TypeScript не звужує тип
-const checkIsUser = (value: unknown): boolean => {
-  return typeof value === 'object' && value !== null && 'name' in value;
+// ❌ assertion на unknown — структура не перевірена
+const processApiData = (data: unknown): void => {
+  const order = data as Order;
+  console.log(order.total * 1.2); // ❌ якщо data не Order — NaN або RuntimeError
 };
 
-const maybeUser: unknown = { id: 1, name: 'Ivan', role: 'admin' };
+// ✅ Type Guard — структура перевірена у рантаймі
+const isOrder = (value: unknown): value is Order =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  'total' in value &&
+  typeof value['total'] === 'number' &&
+  'status' in value;
 
-if (checkIsUser(maybeUser)) {
-  // maybeUser.name; // ❌ ПОМИЛКА: TypeScript досі бачить unknown
-}
-
-// ✅ Type Guard — TypeScript звужує тип після перевірки
-
-const isUser = (value: unknown): value is User => {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    'name' in value &&
-    'role' in value
-  );
+const processApiDataSafe = (data: unknown): void => {
+  if (!isOrder(data)) return;
+  console.log(data.total * 1.2); // ✅ структура гарантована
 };
 
-if (isUser(maybeUser)) {
-  // console.log(maybeUser.name);
-  // console.log(maybeUser.role);
-}
+// **2. Розширення типу через assertion**
 
-// **ВИСНОВКИ (Власні Type Guards)**
 /*
-1. Type Guard — функція з повернення value is Type замість boolean.
-2. Після виклику TypeScript звужує тип у гілці де guard повернув true.
-3. Звичайна boolean функція не звужує тип — TypeScript не знає що перевірялось.
-4. Типовий патерн перевірки: typeof === "object" + !== null + "field" in value.
-5. Type Guards корисні для даних з API, форм, unknown джерел.
-6. Працюють у filter — TypeScript виводить точний тип масиву після фільтрації.
-7. Альтернатива as-касту — безпечніша, бо перевіряє структуру у рантаймі.
+as не може розширити тип до несумісного — TypeScript заблокує.
+Але as дозволяє "звузити" до підтипу навіть якщо це неправда.
+*/
+
+// ❌ assertion звужує до підтипу — TypeScript дозволяє, рантайм може впасти
+type AdminUser = User & { permissions: string[] };
+
+const regularUser: User = {
+  id: 1,
+  name: 'Ivan',
+  role: 'viewer',
+};
+const admin = regularUser as AdminUser;
+console.log(admin.permissions.join(', ')); // ❌ RuntimeError: permissions is undefined
+
+// **ВИСНОВКИ (Сценарії type assertions)**
+/*
+1. Безпечний assertion — коли тип відомий з контексту: DOM, JSON відомої структури.
+2. Небезпечний assertion — коли тип припускається без перевірки структури.
+3. unknown без перевірки — assertion не гарантує структуру, Type Guard гарантує.
+4. Звуження до підтипу — TypeScript дозволяє as до підтипу навіть якщо поля відсутні.
+6. Загальне правило: assertion виправданий коли тип відомий. Якщо є сумніви — Type Guard.
 */
